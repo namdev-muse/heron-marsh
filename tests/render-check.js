@@ -152,10 +152,10 @@ try {
   // events fire on the solver lines; XII solver line (hardest).
   const bindingPages = [
     [7, 18, ['current'], 'Current — middle row drifts east · next drift in 4 steps'],
-    [8, 19, ['kingfisher'], 'Kingfisher — dives in 5 steps · quota 4 caught, 0 taken'],
+    [8, 19, ['kingfisher'], 'Kingfisher — dives in 5 steps · quota 4 · taken 0'],
     [9, 19, ['mist'], 'Mist thin — thickens in 6 steps'],
     [10, 20, ['current', 'kingfisher'], 'next drift in 4 steps'],
-    [11, 17, ['kingfisher', 'mist'], 'quota 4 caught, 0 taken'],
+    [11, 17, ['kingfisher', 'mist'], 'quota 4 · taken 0'],
   ];
   for (const [id, par, systems, chip] of bindingPages) {
     await page.evaluate((n) => window.__heron.startLevel(n), id);
