@@ -1,4 +1,4 @@
-// The Heron Marsh v0.1.0 — smoke tests for the pure sim.
+// The Heron Marsh v0.2.0 — smoke tests for the pure sim.
 import {
   VERSION, MARSHES, SEALED_MARSHES, SYSTEMS, MARSH_SYSTEMS, MARSH_PARS,
   CADENCE, parseMarsh, createState, step, denial, legalMoves, tileAt,
@@ -13,11 +13,11 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.1.0', VERSION === '0.1.0', VERSION);
-check('3 marshes shipped', MARSHES.length === 3);
-check('marshes IV-XII sealed', SEALED_MARSHES.length === 9 &&
-  SEALED_MARSHES[0].roman === 'IV' && SEALED_MARSHES[8].roman === 'XII');
-check('depth systems sealed at M1',
+check('version 0.2.0', VERSION === '0.2.0', VERSION);
+check('6 marshes shipped', MARSHES.length === 6);
+check('marshes VII-XII sealed', SEALED_MARSHES.length === 6 &&
+  SEALED_MARSHES[0].roman === 'VII' && SEALED_MARSHES[5].roman === 'XII');
+check('depth systems sealed at M2',
   SYSTEMS.current === false && SYSTEMS.kingfisher === false && SYSTEMS.mist === false);
 check('systems bind VII current / VIII kingfisher / IX mist / X-XII combined',
   JSON.stringify(MARSH_SYSTEMS) === JSON.stringify({
@@ -29,6 +29,20 @@ check('cadences current 4 / kingfisher 5 / mist 6',
 check('shipped marshes bind no systems',
   MARSHES.every((m) => parseMarsh(m).systems.length === 0 &&
     createState(parseMarsh(m)).systems.size === 0));
+check('marsh IV carries the current sign, inert',
+  MARSHES[3].seed.system === 'current' &&
+  JSON.stringify(MARSHES[3].seed.rows) === '[1]' &&
+  MARSHES[3].seed.dir.dx === 1 && /still water/.test(MARSHES[3].seed.label));
+check('marsh V carries the kingfisher sign, inert',
+  MARSHES[4].seed.system === 'kingfisher' &&
+  MARSHES[4].seed.perch.x === 8 && /only watching/.test(MARSHES[4].seed.label));
+check('marsh VI carries the mist sign, inert',
+  MARSHES[5].seed.system === 'mist' &&
+  JSON.stringify(MARSHES[5].seed.rows) === '[0,1]' &&
+  /still thin/.test(MARSHES[5].seed.label));
+check('marshes I-III carry no sign', MARSHES.slice(0, 3).every((m) => !m.seed));
+check('sawtooth IV rest / V rise / VI spike pars',
+  MARSH_PARS[4] === 12 && MARSH_PARS[5] === 16 && MARSH_PARS[6] === 20);
 
 for (const def of MARSHES) {
   const g = parseMarsh(def);

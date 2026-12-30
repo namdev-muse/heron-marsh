@@ -1,10 +1,10 @@
-// The Heron Marsh v0.1.0 — bot certification.
+// The Heron Marsh v0.2.0 — bot certification.
 // Standard: solver line wins at par rank S; random legal-stepping
 // bot wins ≤5% from marsh II on (teaching marsh I may pass
 // often); greedy nearest-fish bot fails II onward; no-input
 // fails everywhere.
 import {
-  MARSHES, parseMarsh, createState, step, legalMoves, solve,
+  MARSHES, parseMarsh, createState, cloneState, step, legalMoves, solve,
 } from '../physics.js';
 
 let passed = 0, failed = 0;
@@ -59,6 +59,38 @@ for (const def of MARSHES) {
   console.log(`  marsh ${def.roman}: greedy ${greedy.status} spent ${greedy.spent}/${g.budget}, caught ${greedy.caught}/${g.fish0.length}`);
   if (def.id >= 2) check(`marsh ${def.roman} greedy nearest-fish fails`,
     greedy.status !== 'won', greedy.status);
+}
+
+// Rank-A lines exist on the new marshes: a win spending more
+// than par but no more than par+2 (breadth search by spent).
+for (const def of MARSHES.filter((m) => m.id >= 4)) {
+  const g = parseMarsh(def);
+  const sol = solve(g);
+  const seen = new Set();
+  let queue = [createState(g)];
+  let rankASpent = null;
+  const keyOf = (s) => [s.heron.x + ',' + s.heron.y,
+    ...s.fish.map((f) => f.x + ',' + f.y).sort(), s.spent].join('|');
+  while (queue.length && rankASpent === null) {
+    const next = [];
+    for (const s of queue) {
+      for (const m of legalMoves(s)) {
+        const n = cloneState(s);
+        step(n, m.x, m.y, sol.par);
+        if (n.spent > sol.par + 2) continue;
+        if (n.status === 'won' && n.spent > sol.par) { rankASpent = n.spent; break; }
+        if (n.status !== 'hunting') continue;
+        const k = keyOf(n);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        next.push(n);
+      }
+      if (rankASpent !== null) break;
+    }
+    queue = next;
+  }
+  check(`marsh ${def.roman} rank-A line exists (win at ${rankASpent}, par ${sol.par})`,
+    rankASpent !== null && rankASpent <= sol.par + 2);
 }
 
 console.log(`bot: ${passed} passed, ${failed} failed`);

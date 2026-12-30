@@ -1,7 +1,8 @@
-// The Heron Marsh v0.1.0 — headless render check.
+// The Heron Marsh v0.2.0 — headless render check.
 // Captures menu / marsh I / mid-wade / win / fail / marsh III /
-// portrait / wide and asserts version, menu, sealed chips,
-// settings, solver-line win, greedy fail, no page errors.
+// IV / V / VI / portrait / wide and asserts version, menu,
+// sealed chips, seed signs, settings, solver-line wins (I and
+// VI, hardest new marsh), greedy fail, no page errors.
 import path from 'node:path';
 import { launchGame, makeChecker, GAME_DIR } from './browser-harness.js';
 
@@ -12,16 +13,17 @@ const { page } = game;
 try {
   await game.goto('');
   const version = await page.evaluate(() => window.__heron.version);
-  check('hook version 0.1.0', version === '0.1.0', version);
+  check('hook version 0.2.0', version === '0.2.0', version);
   check('menu mode at boot', await page.evaluate(() => window.__heron.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes('Heron'));
   check('menu lists marsh I open', menuText.includes('First Light'));
   check('menu lists marsh III open', menuText.includes('Mud and Measure'));
+  check('menu lists marsh VI open', menuText.includes('Where the Heronry Wakes'));
   check('menu lists marsh XII sealed', menuText.includes('The Whole Marsh'));
-  check('menu has 3 open + 9 sealed entries', await page.evaluate(() =>
+  check('menu has 6 open + 6 sealed entries', await page.evaluate(() =>
     document.querySelectorAll('#marsh-list .marsh-entry').length === 12 &&
-    document.querySelectorAll('#marsh-list .marsh-entry.sealed').length === 9));
+    document.querySelectorAll('#marsh-list .marsh-entry.sealed').length === 6));
   check('menu sealed system chips', menuText.includes('Current wakes VII') &&
     menuText.includes('Kingfisher wakes VIII') && menuText.includes('Mist wakes IX'));
   const settings = await page.evaluate(() => window.__heron.settings());
@@ -103,6 +105,44 @@ try {
   check('mud step spent 2 of dawn', state.spent === 4, state.spent);
   check('mud readout named', await page.evaluate(() =>
     document.getElementById('readout').textContent.includes('Mud sucks')));
+
+  // Marshes IV/V seed signs named in the HUD; VI solver line.
+  await page.evaluate(() => window.__heron.startLevel(4));
+  await page.waitForTimeout(500);
+  state = await page.evaluate(() => window.__heron.state());
+  check('marsh IV playing, par 12, no systems bound',
+    state.marsh === 4 && state.par === 12 && state.systems.length === 0,
+    JSON.stringify(state));
+  check('marsh IV current sign named inert', await page.evaluate(() =>
+    document.getElementById('rule-chips').textContent.includes('Current sign — still water')));
+  await game.shot(path.join(shots, 'marsh4.png'));
+  await page.evaluate(() => window.__heron.startLevel(5));
+  await page.waitForTimeout(500);
+  state = await page.evaluate(() => window.__heron.state());
+  check('marsh V playing, par 16', state.marsh === 5 && state.par === 16,
+    JSON.stringify(state));
+  check('marsh V kingfisher sign named inert', await page.evaluate(() =>
+    document.getElementById('rule-chips').textContent.includes('Kingfisher sign — only watching')));
+  await game.shot(path.join(shots, 'marsh5.png'));
+  await game.goto('?level=6');
+  await page.waitForTimeout(600);
+  state = await page.evaluate(() => window.__heron.state());
+  check('deep link level=6, par 20', state.marsh === 6 && state.par === 20,
+    JSON.stringify(state));
+  check('marsh VI mist sign named inert', await page.evaluate(() =>
+    document.getElementById('rule-chips').textContent.includes('Mist sign — banks still thin')));
+  await game.shot(path.join(shots, 'marsh6.png'));
+  for (const [x, y] of [[0,1],[0,2],[0,3],[0,4],[1,4],[1,3],[2,3],[2,2],[3,2],
+      [3,1],[4,1],[5,1],[6,1],[6,0],[7,0],[7,1],[7,2],[7,3],[6,3],[6,4]]) {
+    await page.evaluate(([gx, gy]) => window.__heron.stepTo(gx, gy), [x, y]);
+    await page.waitForTimeout(90);
+  }
+  state = await page.evaluate(() => window.__heron.state());
+  check('marsh VI solver line wins at par rank S',
+    state.status === 'won' && state.rank === 'S' && state.spent === 20,
+    JSON.stringify(state));
+  await page.waitForTimeout(1000);
+  await game.shot(path.join(shots, 'marsh6-win.png'));
 
   // Portrait + wide sweeps.
   await page.setViewportSize({ width: 760, height: 1100 });
