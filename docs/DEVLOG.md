@@ -127,3 +127,33 @@ the same way twice.
   kingfisher-off pars 21/27/22/24; mist hides up to 7 fish on
   solver lines at unchanged par. Random 0/300 and greedy fails
   on every binding marsh; rank-A lines verified.
+
+## v0.5.0 — the PEAK dawn pass (2026-12-30)
+
+- **Graphics max-out.** Shallower dawn camera so the horizon,
+  layered hills and sky enter the frame; warmer key sun, ACES
+  exposure retuned; pollarded willows with drooping strands on
+  the far bank replace the cropped canopy trees; textured
+  marsh ground (grass, mud patches, shallow pools) replaces the
+  flat green disc; outer water carries the animated water
+  texture with a dawn glitter path; denser reed ring, foreground
+  cattails and lily pads; dawn birds cross the sky; soft-sprite
+  motes and bursts; double ripples; thick mist now closes the
+  fog in around the board.
+- **Authored-form lift.** The heron gains scalloped covert
+  feather rows, a tail fan, breast plumes, a black eye stripe
+  sweeping into a longer crest; fish gain forked tails that wag,
+  gill plates, gold flank stripes and pale bellies; the
+  kingfisher gains wing bars and a white neck patch. The board
+  sits in a lashed reed-stalk frame with gold-capped corner
+  posts on a textured plinth.
+- **Showpiece logbook.** The board shifts right of the page so
+  the heron stands clear of the menu; title rule with a reed
+  diamond, staggered marsh entries, best-rank seal badges,
+  shine sweep on Begin, and a dawn meter under the step count
+  in the HUD. Countdown chips tightened to one line each.
+- **Scorecard (active play, marsh XII + menu + motion):** art
+  direction 3, hero 3, obstacles 2, rewards 2, world 3,
+  materials 3, lighting 2, VFX 2, UI 3, performance 2 — avg
+  2.5, none below 2. Sim unchanged; pars and bot metrics carry
+  over from v0.4.0.
