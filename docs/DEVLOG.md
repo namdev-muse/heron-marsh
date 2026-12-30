@@ -51,3 +51,23 @@ marsh I live.
   (shipped files, version strings, identity hygiene) and a
   headless render check with screenshots eye-checked at menu,
   marsh I and marsh III.
+
+## v0.2.0 — signs on still water (2026-12-30)
+
+Marshes IV–VI entered, sawtooth pacing after III's spike:
+IV The Lily Causeway rests (8×4, par 12, dawn 16), V The Long
+Shallows rises (8×5, four fish, par 16, dawn 20), VI Where the
+Heronry Wakes spikes (8×5, five fish, par 20, dawn 23).
+
+- **Depth-system signs, visible and inert.** IV carries pale
+  eastward current streaks on its second row; V a kingfisher
+  (teal back, rust breast, dagger beak) on a perch east of the
+  marsh; VI thin mist banks over the north rows. Each sign is
+  named in the marsh hint, in a solid seed chip beside the
+  sealed "?" chips, and in the hover readout where it owns a
+  tile — and each states plainly that it does nothing today:
+  the current wakes VII, the kingfisher VIII, the mist IX.
+- **Bot certification.** Solver wins at par, rank S, on IV–VI;
+  random stepping 0/300 on each; greedy nearest-fish fails each
+  (2/3, 2/4, 4/5 fish); rank-A lines verified by search (wins
+  at par+1 on each); no-input fails everywhere.
