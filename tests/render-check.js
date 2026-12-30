@@ -1,4 +1,4 @@
-// The Heron Marsh v0.5.0 — headless render check.
+// The Heron Marsh v1.0.0 — headless render check.
 // Captures menu / marsh I / mid-wade / win / fail / marsh III /
 // IV / V / VI / VII-XII / portrait / wide and asserts version,
 // menu, awake-system chips, countdown chips on binding pages,
@@ -15,7 +15,7 @@ const { page } = game;
 try {
   await game.goto('');
   const version = await page.evaluate(() => window.__heron.version);
-  check('hook version 0.5.0', version === '0.5.0', version);
+  check('hook version 1.0.0', version === '1.0.0', version);
   check('menu mode at boot', await page.evaluate(() => window.__heron.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes('Heron'));

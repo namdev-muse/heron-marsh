@@ -1,4 +1,4 @@
-// The Heron Marsh v0.5.0 — smoke tests for the pure sim.
+// The Heron Marsh v1.0.0 — smoke tests for the pure sim.
 import {
   VERSION, MARSHES, SEALED_MARSHES, SYSTEMS, MARSH_SYSTEMS, MARSH_PARS,
   CADENCE, parseMarsh, createState, step, denial, legalMoves, tileAt,
@@ -13,7 +13,7 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.5.0', VERSION === '0.5.0', VERSION);
+check('version 1.0.0', VERSION === '1.0.0', VERSION);
 check('12 marshes shipped', MARSHES.length === 12);
 check('no marshes sealed', SEALED_MARSHES.length === 0);
 check('depth systems awake at M4',
