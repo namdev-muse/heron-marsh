@@ -1,4 +1,4 @@
-// The Heron Marsh v0.3.0 — Three.js dawn marsh.
+// The Heron Marsh v0.4.0 — Three.js dawn marsh.
 // Step the heron, ambush from the reeds, catch every fish before
 // the dawn budget runs out. Pure sim in physics.js; this file is
 // the authored 3D marsh, the warden's-logbook UI and the juice.
@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import {
   VERSION, MARSHES, SEALED_MARSHES, SYSTEMS,
   parseMarsh, createState, step, denial, legalMoves, tileAt, tileName,
-} from './physics.js?v=0.3.0';
+  countdowns, mistIsThick, mistHiddenFish,
+} from './physics.js?v=0.4.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -91,6 +92,9 @@ const sfx = {
     tone(784, 0.6, 'triangle', 0.09, 0.32);
   },
   fail: () => { tone(392, 0.4, 'triangle', 0.1); tone(311, 0.55, 'triangle', 0.1, 0.3); },
+  dive: () => { tone(2100, 0.22, 'sine', 0.09, 0, 900); noiseBurst(0.3, 0.2, 1200, 0.16); },
+  drift: () => noiseBurst(0.45, 0.1, 700),
+  mistIn: () => noiseBurst(0.7, 0.05, 420),
 };
 
 // ---- renderer / scene / dawn light ----
@@ -550,9 +554,12 @@ let heronMesh = null;
 let fishMeshes = []; // parallel to state.fish order
 let bursts = [];
 let ripples = [];
-let seedStreaks = []; // current-sign streaks (IV, inert)
-let seedBird = null; // kingfisher on its perch (V, inert)
-let seedMist = []; // mist-bank sheets (VI, inert)
+let seedStreaks = []; // current streaks (sign IV-VI, binding VII+)
+let seedBird = null; // kingfisher on its perch (sign V, binding VIII+)
+let seedMist = []; // mist-bank sheets (sign VI, binding IX+)
+let dives = []; // kingfisher dive animations
+let driftPulse = 0; // current-drift streak surge, decays
+let hiddenRippleTimer = 0;
 
 const TILE = 1.06;
 const worldOf = (g, x, y) => new THREE.Vector3(
@@ -575,11 +582,11 @@ function lilyPad(rnd) {
   return grp;
 }
 
-// ---- depth-system signs (M2 first signs, M3 every page) ----
+// ---- depth-system signs + binding systems (M4) ----
 // Current streaks, the kingfisher perch and mist banks are drawn
-// wherever a marsh surveys them (IV–VI first signs, VII–IX one
-// each, X–XII combined). They move nothing, take nothing and
-// hide nothing until M4 wakes the systems.
+// wherever a marsh surveys them (IV–VI signs only, VII–IX one
+// binding system each, X–XII combined). Since M4 the binding
+// systems move, take and hide fish for real.
 function makeKingfisher() {
   const grp = new THREE.Group();
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 1.9, 8), MAT.bark);
@@ -689,7 +696,7 @@ function buildOneSeedSign(g, seed) {
     seedBird.scale.setScalar(1.35);
     marshGroup.add(seedBird);
   } else if (seed.system === 'mist') {
-    // thin banks hanging over the north rows; fish stay visible
+    // banks hanging over the north rows; thick mist hides far fish
     for (const row of seed.rows) {
       for (let i = 0; i < 3; i++) {
         const sheet = new THREE.Mesh(
@@ -708,6 +715,8 @@ function buildOneSeedSign(g, seed) {
 }
 
 function buildMarsh(g) {
+  for (const d of dives) scene.remove(d.mesh);
+  dives = [];
   if (marshGroup) { scene.remove(marshGroup); disposeGroup(marshGroup); }
   marshGroup = new THREE.Group();
   tileMeshes = [];
@@ -821,6 +830,7 @@ function spawnFishMeshes(state) {
     mesh.position.set(pos.x, 0.16, pos.z);
     mesh.userData.target = mesh.position.clone();
     mesh.userData.tile = { x: f.x, y: f.y };
+    mesh.userData.fishId = f.id;
     marshGroup.add(mesh);
     fishMeshes.push(mesh);
   }
@@ -911,21 +921,45 @@ let strikeTimer = 0;
 let hoverTile = null;
 
 const WAKES = { current: 'VII', kingfisher: 'VIII', mist: 'IX' };
+const WAKE_ID = { current: 7, kingfisher: 8, mist: 9 };
 const SYSTEM_LABEL = { current: 'Current', kingfisher: 'Kingfisher', mist: 'Mist' };
-function renderChips(el, marsh = null) {
+function mistThickNow(state) {
+  return !!state && state.systems.has('mist') && mistIsThick(state.moves);
+}
+function bindingChipText(name, state) {
+  const cd = countdowns(state);
+  if (name === 'current')
+    return 'Current — middle row drifts east · next drift in ' + cd.current +
+      (cd.current === 1 ? ' step' : ' steps');
+  if (name === 'kingfisher')
+    return 'Kingfisher — dives in ' + cd.kingfisher +
+      (cd.kingfisher === 1 ? ' step' : ' steps') +
+      ' · quota ' + state.quota + ' caught, ' + state.lost + ' taken';
+  if (mistThickNow(state))
+    return 'Mist thick — fish beyond 2 tiles hidden · lifts in ' +
+      (3 - (state.moves % 6)) + ' steps';
+  return 'Mist thin — thickens in ' + cd.mist +
+    (cd.mist === 1 ? ' step' : ' steps') + ', hides far fish';
+}
+function renderChips(el, marsh = null, state = null) {
   el.innerHTML = '';
   if (marsh) {
     for (const seed of marsh.seeds) {
       const chip = document.createElement('span');
-      chip.className = 'chip seed-chip';
-      chip.textContent = seed.label;
+      const binding = marsh.systems.includes(seed.system);
+      chip.className = 'chip seed-chip' + (binding ? ' binding' : '');
+      chip.textContent = binding && state
+        ? bindingChipText(seed.system, state) : seed.label;
       el.appendChild(chip);
     }
   }
   for (const name of Object.keys(SYSTEMS)) {
+    if (marsh && marsh.id >= WAKE_ID[name]) continue; // already awake
     const chip = document.createElement('span');
     chip.className = 'chip';
-    chip.innerHTML = '<b>?</b> ' + SYSTEM_LABEL[name] + ' wakes ' + WAKES[name];
+    chip.innerHTML = marsh
+      ? '<b>?</b> ' + SYSTEM_LABEL[name] + ' wakes ' + WAKES[name]
+      : SYSTEM_LABEL[name] + ' — awake from marsh ' + WAKES[name];
     el.appendChild(chip);
   }
 }
@@ -957,16 +991,20 @@ function refreshHud() {
   $('dawn-sub').textContent = 'steps of dawn · par ' + par;
   const pips = $('fish-pips');
   pips.innerHTML = '';
-  const total = state.caught + state.fish.length;
-  for (let i = 0; i < total; i++) {
+  for (let i = 0; i < state.totalFish; i++) {
     const pip = document.createElement('span');
-    pip.className = 'pip' + (i < state.caught ? ' caught' : '');
+    pip.className = 'pip' + (i < state.caught ? ' caught'
+      : i < state.caught + state.lost ? ' lost' : '');
     pips.appendChild(pip);
   }
-  $('fish-note').textContent = 'fish caught ' + state.caught + ' / ' + total;
+  $('fish-row').classList.toggle('compact', state.totalFish > 6);
+  $('fish-note').textContent = state.systems.has('kingfisher')
+    ? 'caught ' + state.caught + ' · quota ' + state.quota +
+      ' · taken ' + state.lost + ' · out ' + state.fish.length
+    : 'fish caught ' + state.caught + ' / ' + state.totalFish;
   $('step-note').textContent = 'steps ' + state.moves + ' · spent ' + state.spent;
   $('hint').textContent = marsh.hint;
-  renderChips($('rule-chips'), marsh);
+  renderChips($('rule-chips'), marsh, state);
 }
 
 function placeHeron(state, snap = false) {
@@ -975,6 +1013,17 @@ function placeHeron(state, snap = false) {
   heronTarget.set(pos.x, tileTopY(tile) + 0.02, pos.z);
   if (snap && heronMesh) heronMesh.position.copy(heronTarget);
   heronLight.position.set(pos.x, 1.6, pos.z);
+}
+
+function syncFishVisibility(state) {
+  const hidden = mistThickNow(state)
+    ? new Set(mistHiddenFish(state.fish, state.heron).map((f) => f.x + ',' + f.y))
+    : new Set();
+  state.fish.forEach((f, i) => {
+    const mesh = fishMeshes[i];
+    if (mesh) mesh.visible = !hidden.has(f.x + ',' + f.y);
+  });
+  return hidden.size;
 }
 
 function syncFishTargets(state) {
@@ -1005,9 +1054,13 @@ function startMarsh(id) {
   $('endcard').classList.add('hidden');
   $('hud').classList.remove('hidden');
   $('hover-note').innerHTML = '&nbsp;';
+  syncFishVisibility(state);
   refreshHud();
-  readout('The heron waits, one leg raised. ' +
-    state.fish.length + ' fish in the shallows — step, warden.');
+  readout('The heron waits, one leg raised. ' + state.fish.length +
+    ' fish in the shallows' +
+    (state.systems.has('kingfisher')
+      ? ' — catch at least ' + state.quota + ' before the kingfisher empties them'
+      : '') + ' — step, warden.');
 }
 
 function toMenu() {
@@ -1047,16 +1100,26 @@ function endMarsh(event) {
     sfx.fail();
   }
   $('end-kicker').textContent = 'Marsh ' + marsh.roman + ' · entered in the log';
-  $('end-title').textContent = won ? 'Every fish caught' : 'The dawn is spent';
+  $('end-title').textContent = won
+    ? (state.lost > 0 ? 'The quota is met' : 'Every fish caught')
+    : (event && event.failed === 'quota'
+      ? 'The kingfisher took too many' : 'The dawn is spent');
   $('rank-letter').textContent = won ? state.rank : '—';
   $('end-body').textContent = won
-    ? 'Caught in ' + state.moves + ' steps, spending ' + state.spent +
-      ' of the dawn (par ' + par + '). Rank ' + state.rank +
-      ' — entered in the logbook in a fair hand.'
-    : 'The light is full and ' + state.fish.length + ' fish still ripple ' +
-      'out of reach (' + state.caught + ' caught, ' + state.spent +
-      ' of ' + state.budget + ' steps spent). Wade it anew, warden — ' +
-      'the reeds keep your secret.';
+    ? 'Settled in ' + state.moves + ' steps, spending ' + state.spent +
+      ' of the dawn (par ' + par + '): ' + state.caught + ' caught' +
+      (state.lost > 0 ? ', ' + state.lost + ' taken by the kingfisher' : '') +
+      '. Rank ' + state.rank + ' — entered in the logbook in a fair hand.'
+    : (event && event.failed === 'quota'
+      ? 'The kingfisher emptied the marsh below your quota (' + state.caught +
+        ' caught of ' + state.quota + ' needed, ' + state.lost + ' taken). ' +
+        'Race its dive, warden — every fifth step it takes the fish ' +
+        'nearest its perch.'
+      : 'The light is full and ' + state.fish.length + ' fish still ripple ' +
+        'out of reach (' + state.caught + ' caught' +
+        (state.lost > 0 ? ', ' + state.lost + ' taken' : '') + ', ' +
+        state.spent + ' of ' + state.budget + ' steps spent). Wade it ' +
+        'anew, warden — the reeds keep your secret.');
   const nextBtn = $('end-next');
   const hasNext = marsh.id < SHIPPED;
   nextBtn.classList.toggle('hidden', !hasNext);
@@ -1071,8 +1134,8 @@ function endMarsh(event) {
 function tryStep(x, y) {
   if (!current || mode !== 'playing') return { ok: false, denial: 'not playing' };
   const { state, par } = current;
-  const catchIndex = state.fish.findIndex((f) => f.x === x && f.y === y);
   const from = { ...state.heron };
+  const wasThick = mistThickNow(state);
   const event = step(state, x, y, par);
   if (!event.ok) {
     readout(event.denial, true);
@@ -1083,12 +1146,12 @@ function tryStep(x, y) {
   heronFacing = Math.atan2(-(y - from.y), x - from.x);
   placeHeron(state);
   const pos = worldOf(state.marsh, x, y);
-  if (event.caught && catchIndex >= 0) {
-    const mesh = fishMeshes[catchIndex];
-    if (mesh) {
+  if (event.caught) {
+    const mi = fishMeshes.findIndex((m) => m.userData.fishId === event.caughtId);
+    if (mi >= 0) {
       burst(new THREE.Vector3(pos.x, 0.35, pos.z), 0xd8ecf2, 34, 1.9);
-      marshGroup.remove(mesh);
-      fishMeshes.splice(catchIndex, 1);
+      marshGroup.remove(fishMeshes[mi]);
+      fishMeshes.splice(mi, 1);
     }
     strikeTimer = 0.45;
     sfx.catchFish();
@@ -1112,32 +1175,90 @@ function tryStep(x, y) {
       floater(new THREE.Vector3(fp.x, 0.8, fp.z), 'fled');
     }
   }
+  if (event.drifted.length) {
+    sfx.drift();
+    driftPulse = 1;
+    for (const d of event.drifted) {
+      const fp = worldOf(state.marsh, d.from.x, d.from.y);
+      rippleAt(fp);
+      floater(new THREE.Vector3(fp.x, 0.8, fp.z), 'drifted east');
+    }
+  }
+  if (event.kingfisherTook) {
+    sfx.dive();
+    const tp = worldOf(state.marsh, event.kingfisherTook.x, event.kingfisherTook.y);
+    burst(new THREE.Vector3(tp.x, 0.35, tp.z), 0x9fd4de, 30, 1.7);
+    rippleAt(tp, true);
+    floater(new THREE.Vector3(tp.x, 1.1, tp.z), 'taken');
+    const mi = fishMeshes.findIndex(
+      (m) => m.userData.fishId === event.kingfisherTook.id);
+    if (mi >= 0) {
+      marshGroup.remove(fishMeshes[mi]);
+      fishMeshes.splice(mi, 1);
+    }
+    if (seedBird) {
+      const birdClone = seedBird.userData.bird.clone();
+      const fromPos = new THREE.Vector3();
+      seedBird.userData.bird.getWorldPosition(fromPos);
+      birdClone.position.copy(fromPos);
+      birdClone.scale.setScalar(1.35);
+      scene.add(birdClone);
+      dives.push({ mesh: birdClone, from: fromPos,
+        to: new THREE.Vector3(tp.x, 0.3, tp.z), t: 0 });
+    }
+  }
+  const nowThick = mistThickNow(state);
+  if (nowThick && !wasThick) sfx.mistIn();
   syncFishTargets(state);
+  const hiddenCount = syncFishVisibility(state);
   rebuildHighlights(state);
   refreshHud();
   const left = state.budget - state.spent;
+  const systemNote =
+    (event.kingfisherTook
+      ? ' The kingfisher dived and took a fish — ' + state.lost +
+        ' taken, quota ' + state.quota + '.' : '') +
+    (event.drifted.length
+      ? ' The current drifted ' + event.drifted.length +
+        (event.drifted.length === 1 ? ' fish' : ' fish') + ' east.' : '') +
+    (nowThick && !wasThick
+      ? ' Mist thickens — far fish are hidden, ripples only.' : '') +
+    (!nowThick && wasThick ? ' The mist lifts; every fish shows again.' : '');
   if (state.status === 'won') {
-    readout('Every fish caught — rank ' + state.rank + '. The marsh settles.');
+    readout((state.lost > 0
+      ? 'Quota met — ' + state.caught + ' caught, ' + state.lost +
+        ' taken. Rank ' + state.rank + '.'
+      : 'Every fish caught — rank ' + state.rank + '.') +
+      ' The marsh settles.' + systemNote);
     endMarsh(event);
   } else if (state.status === 'spent') {
-    readout('The dawn is spent, and the fish still ripple.', true);
+    readout(event.failed === 'quota'
+      ? 'The kingfisher took too many — the quota can no longer be met.'
+      : 'The dawn is spent, and the fish still ripple.', true);
     endMarsh(event);
+  } else if (event.kingfisherTook || event.drifted.length ||
+      (nowThick && !wasThick)) {
+    readout((event.caught ? 'Caught. ' : '') + systemNote.trim() +
+      ' ' + left + ' steps of dawn left.');
   } else if (event.caught) {
     readout('Caught — ' + state.caught + ' in the beak, ' + state.fish.length +
-      ' still out there. ' + left + ' steps of dawn left.');
+      ' still out there. ' + left + ' steps of dawn left.' + systemNote);
   } else if (event.reeds) {
-    readout(event.fled.length
+    readout((event.fled.length
       ? 'Reed cover — but a fish still slipped away.'
-      : 'Reed cover: no ripple. The fish hold still, unaware.');
+      : 'Reed cover: no ripple. The fish hold still, unaware.') + systemNote);
   } else if (event.mud) {
     readout('Mud sucks at your legs — that step cost two.' +
-      (event.fled.length ? ' The ripple sent ' + event.fled.length + ' fish fleeing.' : ''));
+      (event.fled.length ? ' The ripple sent ' + event.fled.length + ' fish fleeing.' : '') +
+      systemNote);
   } else if (event.fled.length) {
     readout('Ripples spread — ' + event.fled.length +
       (event.fled.length === 1 ? ' fish darts' : ' fish dart') +
-      ' straight away. ' + left + ' steps of dawn left.');
+      ' straight away. ' + left + ' steps of dawn left.' + systemNote);
   } else {
-    readout('A soft plip. No fish near enough to flee. ' + left + ' steps of dawn left.');
+    readout('A soft plip. No fish near enough to flee. ' + left +
+      ' steps of dawn left.' + systemNote +
+      (hiddenCount ? ' ' + hiddenCount + ' fish hidden in the mist.' : ''));
   }
   return event;
 }
@@ -1201,10 +1322,15 @@ canvas.addEventListener('pointermove', (ev) => {
   const why = denial(state, tile.x, tile.y);
   let seedNote = '';
   for (const seed of current.marsh.seeds) {
-    if (seed.rows && seed.rows.includes(tile.y))
+    if (seed.rows && seed.rows.includes(tile.y)) {
+      const binding = current.marsh.systems.includes(seed.system);
       seedNote += seed.system === 'current'
-        ? ' · pale current streaks (still today)'
-        : ' · mist bank overhead (thin today)';
+        ? (binding ? ' · current row — fish here drift east every 4th step'
+                   : ' · pale current streaks (still today)')
+        : (binding ? ' · mist bank overhead' +
+            (mistThickNow(state) ? ' (thick now)' : ' (thin now)')
+                   : ' · mist bank overhead (thin today)');
+    }
   }
   $('hover-note').textContent = 'Beside you: ' + tileName(tile, hasFish) + seedNote +
     (why && Math.abs(tile.x - state.heron.x) + Math.abs(tile.y - state.heron.y) === 1
@@ -1405,10 +1531,33 @@ function animate() {
       ripples.splice(i, 1);
     }
   }
-  // depth-system signs breathe, but stay inert
+  // depth systems breathe; binding ones surge/dive/thicken
+  driftPulse = Math.max(0, driftPulse - dt * 1.4);
   for (const streak of seedStreaks)
     streak.position.x = streak.userData.baseX +
-      Math.sin(t * 0.9 + streak.userData.phase) * 0.07;
+      Math.sin(t * 0.9 + streak.userData.phase) * 0.07 +
+      driftPulse * 0.3;
+  for (let i = dives.length - 1; i >= 0; i--) {
+    const d = dives[i];
+    d.t += dt / 0.95;
+    const k = Math.min(1, d.t);
+    const out = k < 0.45 ? k / 0.45 : 1 - (k - 0.45) / 0.55;
+    d.mesh.position.lerpVectors(d.from, d.to, out);
+    d.mesh.position.y += Math.sin(out * Math.PI) * 0.55;
+    d.mesh.rotation.y = Math.atan2(-(d.to.z - d.from.z), d.to.x - d.from.x) +
+      (k < 0.45 ? 0 : Math.PI);
+    d.mesh.rotation.z = k < 0.45 ? -0.55 * out : 0.3;
+    if (d.t >= 1) { scene.remove(d.mesh); dives.splice(i, 1); }
+  }
+  // mist-hidden fish show as breathing ripples only
+  if (current && mistThickNow(current.state) && mode === 'playing') {
+    hiddenRippleTimer -= dt;
+    if (hiddenRippleTimer <= 0) {
+      hiddenRippleTimer = 0.85;
+      for (const f of mistHiddenFish(current.state.fish, current.state.heron))
+        rippleAt(worldOf(current.marsh, f.x, f.y));
+    }
+  }
   if (seedBird) {
     const { bird, head } = seedBird.userData;
     bird.position.y = 1.62 + Math.sin(t * 2.1) * 0.012;
@@ -1419,6 +1568,14 @@ function animate() {
     sheet.position.x = sheet.userData.baseX +
       Math.sin(t * 0.16 + sheet.userData.phase) * 0.55;
     sheet.lookAt(camera.position.x, sheet.position.y, camera.position.z);
+    if (current && current.marsh.systems.includes('mist')) {
+      const thick = mistThickNow(current.state);
+      const wantO = thick ? 1.0 : 0.45;
+      const wantS = thick ? 1.3 : 1.0;
+      sheet.material.opacity += (wantO - sheet.material.opacity) * Math.min(1, dt * 2.2);
+      const cs = sheet.scale.x + (wantS - sheet.scale.x) * Math.min(1, dt * 2.2);
+      sheet.scale.set(cs, cs, 1);
+    }
   }
   // mist drift + motes
   for (const sheet of mistSheets) {
@@ -1443,7 +1600,7 @@ startBackdropMarsh();
 mode = 'menu';
 const levelParam = parseInt(params.get('level') || '', 10);
 if (levelParam >= 1 && levelParam <= SHIPPED) startMarsh(levelParam);
-else if (UNLOCK) banner('Logbook open — all twelve marshes entered; the systems still sleep.', 2200);
+else if (UNLOCK) banner('Logbook open — all twelve marshes entered; current, kingfisher and mist awake.', 2200);
 animate();
 
 window.__heron = {
@@ -1460,7 +1617,14 @@ window.__heron = {
     spent: current.state.spent,
     moves: current.state.moves,
     caught: current.state.caught,
-    fish: current.state.fish.map((f) => ({ ...f })),
+    lost: current.state.lost,
+    totalFish: current.state.totalFish,
+    quota: current.state.systems.has('kingfisher') ? current.state.quota : null,
+    mistThick: mistThickNow(current.state),
+    hidden: mistThickNow(current.state)
+      ? mistHiddenFish(current.state.fish, current.state.heron) : [],
+    countdowns: countdowns(current.state),
+    fish: current.state.fish.map((f) => ({ x: f.x, y: f.y })),
     heron: { ...current.state.heron },
     systems: [...current.state.systems],
   } : null,

@@ -1,4 +1,4 @@
-// The Heron Marsh v0.3.0 — pure deterministic sim.
+// The Heron Marsh v0.4.0 — pure deterministic sim.
 // No DOM, no randomness: the marsh, the heron's steps, the
 // ripple-flee rule, mud costs, denials and ranks are all decided
 // here so tests can certify every marsh with an exact solver.
@@ -16,18 +16,16 @@
 // inside the budget. Only legal adjacent tiles are ever lit —
 // the marsh never suggests a route.
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
-// Depth systems, sealed at M1 as "?" chips with pure helpers
-// bound and smoke-tested below; flags false until M4 unseals
-// them (current VII, kingfisher VIII, mist IX, combined X–XII).
-export const SYSTEMS = Object.freeze({
-  current: false, kingfisher: false, mist: false,
-});
-// Binding rules per marsh once unsealed (M4). I–VI keep the signs
-// inert so each system is taught at first contact (VII/VIII/IX)
-// before the combinations (X current+kingfisher, XI
+// Depth systems, unsealed at M4 (v0.4.0): the current wakes
+// VII, the kingfisher VIII, the mist IX, combined X–XII.
+// I–VI keep the signs inert so each system is taught at first
+// contact before the combinations (X current+kingfisher, XI
 // kingfisher+mist, XII all three).
+export const SYSTEMS = Object.freeze({
+  current: true, kingfisher: true, mist: true,
+});
 export const MARSH_SYSTEMS = Object.freeze({
   7: ['current'], 8: ['kingfisher'], 9: ['mist'],
   10: ['current', 'kingfisher'], 11: ['kingfisher', 'mist'],
@@ -39,7 +37,7 @@ export const CADENCE = Object.freeze({ current: 4, kingfisher: 5, mist: 6 });
 // solve at load; tests re-certify every entry.
 export const MARSH_PARS = Object.freeze({
   1: 6, 2: 10, 3: 16, 4: 12, 5: 16, 6: 20,
-  7: 16, 8: 21, 9: 19, 10: 22, 11: 20, 12: 24,
+  7: 18, 8: 19, 9: 19, 10: 20, 11: 17, 12: 20,
 });
 
 export const DIRS = Object.freeze([
@@ -137,14 +135,13 @@ export const MARSHES = [
     ],
   },
   {
-    // Surveyed at M3, signs on the page, systems still sealed:
-    // the current's streaks mark the middle row (row 2), eastward.
-    // The water is still today; M4 wakes the current here.
-    id: 7, roman: 'VII', name: 'The Slow Current', sub: 'Streaks surveyed, water still',
-    budget: 19,
-    hint: 'The middle row is surveyed for the current — pale streaks running east, but the water is still today and moves nothing. Wade the reed beds and mind the mud.',
+    // The current wakes here (M4): every 4th step, fish in the
+    // streaked middle row (row 2) drift one tile east.
+    id: 7, roman: 'VII', name: 'The Slow Current', sub: 'The current wakes',
+    budget: 21,
+    hint: 'The current is awake: every fourth step, fish standing in the streaked middle row drift one tile east. The chip counts it down — time your ambush around the drift, and mind the mud.',
     seeds: [{ system: 'current', rows: [2], dir: { dx: 1, dy: 0 },
-      label: 'Current sign — middle row surveyed, still today' }],
+      label: 'Current — middle row drifts east every 4th step' }],
     map: [
       '..r.F...',
       '.r.m#rF.',
@@ -154,29 +151,30 @@ export const MARSHES = [
     ],
   },
   {
-    // The kingfisher keeps its perch east of the marsh (x=8) and
-    // only watches; M4 wakes it here.
-    id: 8, roman: 'VIII', name: 'The Kingfisher', sub: 'Watched from the east perch',
-    budget: 24,
-    hint: 'Five fish, and the kingfisher on its perch to the east, watching every ripple. It takes nothing today. Start in the south shallows and work the reeds north.',
+    // The kingfisher wakes here (M4): every 5th step it dives
+    // from its east perch (x=8) and takes the fish nearest it.
+    // Seven fish, quota four — the east shoal is its larder.
+    id: 8, roman: 'VIII', name: 'The Kingfisher', sub: 'The kingfisher wakes',
+    budget: 22,
+    hint: 'The kingfisher is awake: every fifth step it dives and takes the fish nearest its east perch — taken fish are lost. Catch at least four of the seven yourself; the marsh settles when no fish remain.',
     seeds: [{ system: 'kingfisher', perch: { x: 8, y: 1 },
-      label: 'Kingfisher sign — on its perch, only watching' }],
+      label: 'Kingfisher — dives every 5th step, quota four' }],
     map: [
-      'F.r...F.',
-      '.r#..r..',
+      'F.r...FF',
+      '.r#..r.F',
       '..rF.m#F',
       '.r..r...',
       'H.m.r.F.',
     ],
   },
   {
-    // Mist banks hang over the north rows but stay thin; every
-    // fish is plain to see. M4 wakes the mist here.
-    id: 9, roman: 'IX', name: 'Mist Over Water', sub: 'Banks surveyed, still thin',
+    // The mist wakes here (M4): thick every 6th step for three
+    // steps, hiding fish farther than 2 tiles (ripples only).
+    id: 9, roman: 'IX', name: 'Mist Over Water', sub: 'Mist that hides',
     budget: 22,
-    hint: 'You begin in the north-east shallows, under mist banks that hang thin over the north rows. Every fish is plain to see today — the mist hides nothing yet.',
+    hint: 'The mist is awake: it thickens every sixth step and stays thick for three — fish farther than two tiles vanish to a ripple. Note where they were before it closes, or wade close to see them again.',
     seeds: [{ system: 'mist', rows: [0, 1],
-      label: 'Mist sign — north banks surveyed, still thin' }],
+      label: 'Mist — thickens every 6th step, hides far fish' }],
     map: [
       'F.r.m.FH',
       '.m#F.r..',
@@ -186,71 +184,71 @@ export const MARSHES = [
     ],
   },
   {
-    // Combined signs: current streaks on the middle row and the
-    // kingfisher east. Both inert until M4.
-    id: 10, roman: 'X', name: 'Current and Wing', sub: 'Streaks and a watching wing',
-    budget: 25,
-    hint: 'Two signs on one page: current streaks surveyed along the middle row, and the kingfisher watching from the east. Both are still today — wade the old way, quietly.',
+    // Combined systems (M4): current row 2 + kingfisher east.
+    // Nine fish, quota five; the drift feeds the east shoal.
+    id: 10, roman: 'X', name: 'Current and Wing', sub: 'Current and wing, awake',
+    budget: 23,
+    hint: 'Current and kingfisher together: the middle row drifts east every fourth step, and every fifth the kingfisher takes the fish nearest its perch. Catch at least five of the nine — do not let the drift feed it your quota.',
     seeds: [
       { system: 'current', rows: [2], dir: { dx: 1, dy: 0 },
-        label: 'Current sign — middle row surveyed, still today' },
+        label: 'Current — middle row drifts east every 4th step' },
       { system: 'kingfisher', perch: { x: 8, y: 3 },
-        label: 'Kingfisher sign — on its perch, only watching' },
+        label: 'Kingfisher — dives every 5th step, quota five' },
     ],
     map: [
-      'H..r.F..',
-      '#r#m.mF.',
-      '..rF.#..',
-      '.r.m.r..',
-      'F..r..F.',
+      'H.Fr.#FF',
+      '#r#m.#F.',
+      'F.rF.F..',
+      '.r.m.#..',
+      'F..r.F#.',
     ],
   },
   {
-    // Combined signs: kingfisher east and thin mist north.
-    id: 11, roman: 'XI', name: 'The Veiled Reach', sub: 'Thin mist, a watching wing',
-    budget: 23,
-    hint: 'Six fish from the south-east shallows. Thin mist banks hang over the north rows and the kingfisher watches from the east — signs only, today; nothing is hidden and nothing is taken.',
+    // Combined systems (M4): kingfisher east + mist north.
+    // Eight fish, quota four, from the south-east shallows.
+    id: 11, roman: 'XI', name: 'The Veiled Reach', sub: 'Wing and mist, awake',
+    budget: 20,
+    hint: 'Kingfisher and mist together: it dives every fifth step for the fish nearest its perch, and the mist thickens every sixth, hiding far fish. Catch at least four of the eight — remember the north fish before the mist closes.',
     seeds: [
       { system: 'kingfisher', perch: { x: 8, y: 2 },
-        label: 'Kingfisher sign — on its perch, only watching' },
+        label: 'Kingfisher — dives every 5th step, quota four' },
       { system: 'mist', rows: [0, 1],
-        label: 'Mist sign — north banks surveyed, still thin' },
+        label: 'Mist — thickens every 6th step, hides far fish' },
     ],
     map: [
       'F.r.m.F.',
-      '.r#F.r..',
+      '.r#F.rF.',
       '..r#.m#F',
       '.rF.r...',
-      '..m.r.FH',
+      '.Fm.r.FH',
     ],
   },
   {
-    // Every sign on one page: current, kingfisher and mist,
-    // all surveyed, all still. M4 wakes them together here.
-    id: 12, roman: 'XII', name: 'The Whole Marsh', sub: 'Every sign on one page',
-    budget: 27,
-    hint: 'The whole marsh on one page: current streaks on the middle row, the kingfisher east, mist banks north — every sign surveyed, every one still today. Six fish, one dawn, no wasted steps.',
+    // Every system awake together (M4): current row 2,
+    // kingfisher east, mist north. Ten fish, quota five.
+    id: 12, roman: 'XII', name: 'The Whole Marsh', sub: 'Every system awake',
+    budget: 23,
+    hint: 'The whole marsh awake: current drifting the middle row east, the kingfisher diving every fifth step, mist hiding far fish every sixth. Catch at least five of the ten, and let none of the three set your route for you.',
     seeds: [
       { system: 'current', rows: [2], dir: { dx: 1, dy: 0 },
-        label: 'Current sign — middle row surveyed, still today' },
+        label: 'Current — middle row drifts east every 4th step' },
       { system: 'kingfisher', perch: { x: 8, y: 0 },
-        label: 'Kingfisher sign — on its perch, only watching' },
+        label: 'Kingfisher — dives every 5th step, quota five' },
       { system: 'mist', rows: [0, 1],
-        label: 'Mist sign — north banks surveyed, still thin' },
+        label: 'Mist — thickens every 6th step, hides far fish' },
     ],
     map: [
-      'F.rm.F..',
-      '.r#m.rF.',
-      'H.rF.#..',
-      '..r.mrL.',
-      'F.m.r.F.',
+      'F.Fm.#FF',
+      '.r#m.#F.',
+      'H.rF.F..',
+      '.Fr.mrL.',
+      'F.mr.F#.',
     ],
   },
 ];
 
-// All twelve marshes are entered in the logbook as of M3
-// (v0.3.0); no pages remain sealed. The depth systems stay
-// sealed as "?" chips until M4 wakes them.
+// All twelve marshes are entered in the logbook; no pages
+// remain sealed. The depth systems woke at M4 (VII–XII).
 export const SEALED_MARSHES = Object.freeze([]);
 
 export function parseMarsh(marsh) {
@@ -279,7 +277,7 @@ export function parseMarsh(marsh) {
   return {
     ...marsh, cols, rows, tiles, start, fish0: fish,
     seeds: marsh.seeds ?? (marsh.seed ? [marsh.seed] : []),
-    systems: [], // binding systems attach at M4 (MARSH_SYSTEMS)
+    systems: [...(MARSH_SYSTEMS[marsh.id] ?? [])],
     par: MARSH_PARS[marsh.id] ?? null,
   };
 }
@@ -313,9 +311,11 @@ export function createState(marsh, opts = {}) {
     marsh: g,
     systems: new Set(opts.systems ?? g.systems),
     heron: { ...g.start },
-    fish: g.fish0.map((f) => ({ ...f })),
+    fish: g.fish0.map((f, i) => ({ ...f, id: i })), // stable id per fish
     caught: 0,
-    lost: 0, // taken by the kingfisher (M4); never counts as caught
+    lost: 0, // taken by the kingfisher; never counts as caught
+    totalFish: g.fish0.length,
+    quota: catchQuota(g.fish0.length), // kingfisher marshes only
     spent: 0,
     budget: opts.budget ?? g.budget,
     moves: 0,
@@ -381,12 +381,21 @@ export function rankFor(spent, par) {
 
 // Step the heron to (x, y). Returns an event describing what
 // happened; on denial the state is untouched and the event names
-// the refusal. Mutates state on success. A catch resolves first,
+// the refusal. Mutates state on success. Resolution order after
+// each step: catch -> ripple-flee -> current -> kingfisher ->
+// mist state -> win/fail check. No system fires on the step that
+// catches the last fish. Cadences count heron steps (moves), not
+// budget spent: current every 4th step, kingfisher every 5th,
+// mist thick while moves % 6 in {0,1,2}. A catch resolves first,
 // then — unless the heron stepped into reeds — the ripple sends
 // each orthogonally adjacent fish fleeing one tile directly
 // away, processed in reading order (north row first, west to
 // east); a fish whose escape tile is mud, rock, log, occupied,
 // the heron's tile or outside the marsh stays put.
+export function seedFor(g, system) {
+  return (g.seeds ?? []).find((seed) => seed.system === system) ?? null;
+}
+
 export function step(state, x, y, par = Infinity) {
   const why = denial(state, x, y);
   if (why) return { ok: false, denial: why };
@@ -399,19 +408,18 @@ export function step(state, x, y, par = Infinity) {
   const event = {
     ok: true, x, y, cost,
     mud: tile.mud, reeds: tile.reeds, ripple: !tile.reeds,
-    caught: false, fled: [],
+    caught: false, fled: [], drifted: [],
+    kingfisherTook: null, mistThick: false, mistHidden: [],
   };
   const fi = state.fish.findIndex((f) => f.x === x && f.y === y);
   if (fi >= 0) {
+    event.caughtId = state.fish[fi].id ?? null;
     state.fish.splice(fi, 1);
     state.caught += 1;
     event.caught = true;
   }
-  if (state.fish.length === 0) {
-    state.status = 'won';
-    state.rank = rankFor(state.spent, par);
-    event.won = true;
-  } else {
+  const lastFishCaught = event.caught && state.fish.length === 0;
+  if (!lastFishCaught) {
     if (event.ripple) {
       const order = [...state.fish].sort((a, b) => a.y - b.y || a.x - b.x);
       for (const f of order) {
@@ -425,14 +433,58 @@ export function step(state, x, y, par = Infinity) {
         f.x = dx; f.y = dy;
       }
     }
-    if (state.spent >= state.budget || legalMoves(state).length === 0) {
-      state.status = 'spent';
-      event.failed = 'spent';
+    // Current: every 4th step, fish in a marked row drift east.
+    if (state.systems.has('current') && state.moves % CADENCE.current === 0) {
+      const seed = seedFor(g, 'current');
+      if (seed) {
+        event.drifted = currentDriftTargets(g, state.fish, state.heron, seed.rows, seed.dir);
+        for (const d of event.drifted) {
+          const f = state.fish.find((o) => o.x === d.from.x && o.y === d.from.y);
+          if (f) { f.x = d.to.x; f.y = d.to.y; }
+        }
+      }
     }
+    // Kingfisher: every 5th step it takes the fish nearest its
+    // perch. A taken fish is lost, never caught.
+    if (state.systems.has('kingfisher') && state.moves % CADENCE.kingfisher === 0
+        && state.fish.length > 0) {
+      const seed = seedFor(g, 'kingfisher');
+      const target = seed ? kingfisherTarget(state.fish, seed.perch) : null;
+      if (target) {
+        const ti = state.fish.findIndex((f) => f.x === target.x && f.y === target.y);
+        if (ti >= 0) {
+          event.kingfisherTook = { ...target, id: state.fish[ti].id ?? null };
+          state.fish.splice(ti, 1);
+          state.lost += 1;
+        }
+      }
+    }
+    // Mist state: information only, the sim is unchanged.
+    if (state.systems.has('mist')) {
+      event.mistThick = mistIsThick(state.moves);
+      if (event.mistThick) event.mistHidden = mistHiddenFish(state.fish, state.heron);
+    }
+  }
+  // Win/fail: no fish remain and (on kingfisher marshes) the
+  // quota is met. If the kingfisher makes the quota unreachable
+  // the dawn is spent at once, named — no wading a lost marsh.
+  const quotaApplies = state.systems.has('kingfisher');
+  if (state.fish.length === 0 && (!quotaApplies || state.caught >= state.quota)) {
+    state.status = 'won';
+    state.rank = rankFor(state.spent, par);
+    event.won = true;
+  } else if (quotaApplies && state.caught + state.fish.length < state.quota) {
+    state.status = 'spent';
+    event.failed = 'quota';
+  } else if (state.spent >= state.budget || legalMoves(state).length === 0) {
+    state.status = 'spent';
+    event.failed = 'spent';
   }
   event.spent = state.spent;
   event.moves = state.moves;
   event.caughtCount = state.caught;
+  event.lostCount = state.lost;
+  event.quota = quotaApplies ? state.quota : null;
   event.fishLeft = state.fish.length;
   return event;
 }
@@ -441,13 +493,20 @@ export function step(state, x, y, par = Infinity) {
 // Dijkstra over (heron position, sorted fish positions) simulated
 // through step() itself so solver and game can never drift,
 // minimising budget spent (mud costs 2), ties toward fewer moves.
-// At M4 the state key adds moves modulo the binding cadences and
-// the lost count. opts.budget gives ablation solves.
+// The state key adds moves modulo the binding sim cadences
+// (current 4, kingfisher 5; mist is information-only) and the
+// lost count. opts.budget / opts.systems give ablation solves.
 export function solve(marsh, opts = {}) {
   const g = marsh.tiles ? marsh : parseMarsh(marsh);
   const start = createState(g, opts);
+  const cadenceMod = [4, 5].filter((c) =>
+    (c === 4 && start.systems.has('current')) ||
+    (c === 5 && start.systems.has('kingfisher')));
+  const lcm = cadenceMod.length === 2 ? 20 : (cadenceMod[0] ?? 1);
   const stateKey = (s) => [
     s.heron.x + ',' + s.heron.y,
+    'm' + (s.moves % lcm),
+    'lost' + s.lost,
     ...s.fish.map((f) => f.x + ',' + f.y).sort(),
   ].join('|');
   const best = new Map([[stateKey(start), 0]]);
@@ -512,7 +571,7 @@ export function solve(marsh, opts = {}) {
   return null;
 }
 
-// ---- M4 depth-system helpers (pure, bound, tested while sealed) ---
+// ---- Depth-system helpers (pure; bound in step() since M4) ---
 
 // Current (VII): every 4th step, each fish standing in a marked
 // current row drifts one tile downstream (direction per marsh)
@@ -560,12 +619,13 @@ export function kingfisherTarget(fish, perch) {
 export const catchQuota = (totalFish) => Math.ceil(totalFish / 2);
 
 // Mist (IX): mist thickens on every 6th step and stays thick
-// for three steps (moves % 6 in {0, 1, 2}, moves > 0). While it
+// for three steps (moves >= 6 and moves % 6 in {0, 1, 2}; the
+// marsh starts thin so the first thickening is taught). While it
 // is thick, fish farther than 2 tiles (Manhattan) from the heron
 // are hidden — drawn as a ripple only. Information only: the
 // sim is unchanged and the solver needs no mist state.
 export function mistIsThick(moves) {
-  return moves > 0 && moves % CADENCE.mist <= 2;
+  return moves >= CADENCE.mist && moves % CADENCE.mist <= 2;
 }
 
 export function mistHiddenFish(fish, heron, radius = 2) {

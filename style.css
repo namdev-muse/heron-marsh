@@ -128,6 +128,7 @@ body {
   padding: 3px 11px; color: var(--ink-soft); background: rgba(255, 251, 238, .5);
 }
 .chip b { color: var(--reed-deep); }
+.chip.seed-chip.binding { border-color: rgba(31,122,140,.85); background: rgba(214,238,240,.8); }
 .chip.seed-chip { border-style: solid; border-color: rgba(160, 120, 52, .8); color: var(--ink); background: rgba(255, 243, 205, .75); font-weight: 700; }
 #howto { margin-top: 12px; font-size: 14.5px; line-height: 1.5; }
 #howto summary { cursor: pointer; font-variant: small-caps; letter-spacing: .12em; color: var(--reed-deep); font-weight: 700; }
@@ -159,13 +160,17 @@ body {
 #dawn-count.low { color: #a44a2a; }
 #dawn-sub { font-size: 11.5px; font-style: italic; color: var(--ink-soft); }
 #marsh-sub { font-style: italic; color: var(--ink-soft); font-size: 14px; margin-top: 2px; }
-#fish-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 9px; margin-top: 9px; font-size: 14.5px; }
+#fish-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin-top: 9px; font-size: 14.5px; }
+#fish-row.compact { font-size: 13px; }
+#fish-row.compact .pip { width: 11px; height: 9px; }
+#fish-row.compact #fish-pips { gap: 4px; }
 #fish-pips { display: inline-flex; gap: 5px; }
 .pip {
   width: 15px; height: 11px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
   border: 1.5px solid var(--slate); background: transparent; position: relative;
 }
 .pip.caught { background: linear-gradient(180deg, #9fc3cf, var(--slate)); }
+.pip.lost { background: repeating-linear-gradient(45deg, rgba(31,122,140,.55) 0 3px, rgba(201,106,50,.55) 3px 6px); border-color: #1f7a8c; }
 .pip::after {
   content: ''; position: absolute; right: -6px; top: 1px;
   border-left: 6px solid var(--slate); border-top: 3.5px solid transparent;

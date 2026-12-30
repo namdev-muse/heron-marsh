@@ -6,7 +6,7 @@
 <title>The Heron Marsh</title>
 <meta name="description" content="A 3D dawn-marsh puzzle. Step the heron through mist and reed beds to catch every fish before the dawn budget runs out — open water ripples and the fish flee, reed cover makes no ripple.">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.3.0">
+<link rel="stylesheet" href="style.css?v=0.4.0">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
@@ -72,9 +72,10 @@
     <div class="reed-frame" aria-hidden="true"></div>
     <p class="log-kicker">The marsh warden's logbook · first entry at dawn</p>
     <h1 class="title">The Heron<br>Marsh</h1>
-    <p class="tagline">Step the heron through mist and reed beds and catch
-      every fish before the dawn runs out. Open water ripples and the fish
-      flee straight away — reed cover makes no ripple at all.</p>
+    <p class="tagline">Step the heron through mist and reed beds before the
+      dawn runs out. Open water ripples and the fish flee straight away —
+      reed cover makes no ripple at all. Later pages wake the current,
+      the kingfisher and the mist itself.</p>
     <button id="begin-btn" class="log-btn primary begin-btn"><span>Begin the wade</span><kbd>↵</kbd></button>
     <div id="marsh-list" aria-label="Marshes"></div>
     <div id="menu-chips"></div>
@@ -91,21 +92,26 @@
         <strong>B</strong> inside the dawn. <strong>Shift+R</strong> wades
         anew, <strong>P</strong> pauses, <strong>M</strong> mutes,
         <strong>Esc</strong> returns to the logbook.</p>
-      <p>All twelve marshes are entered. From IV on, the pages carry
-        <strong>signs</strong> — current streaks, a watching kingfisher,
-        thin mist banks, combined on the last pages. They are surveyed
-        but inert: they move nothing, take nothing and hide nothing.
-        The systems themselves still sleep.</p>
+      <p>From IV the pages carry <strong>signs</strong> of what wakes
+        later. The <strong>current</strong> wakes in VII: every fourth
+        step, fish in the streaked row drift east. The
+        <strong>kingfisher</strong> wakes in VIII: every fifth step it
+        dives and takes the fish nearest its perch — a taken fish is
+        lost, and the marsh is won only when no fish remain and you
+        have caught at least half (rounded up). The <strong>mist</strong>
+        wakes in IX: it thickens every sixth step for three steps,
+        hiding fish farther than two tiles — ripples only. X–XII
+        combine them. The chips under the hint count each system down.</p>
     </details>
     <div id="settings" aria-label="Settings">
       <label><input type="checkbox" id="set-shake"> Screen shake</label>
       <label><input type="checkbox" id="set-flash"> Flashing &amp; bursts</label>
       <label class="vol">Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
     </div>
-    <p class="colophon">All twelve marshes entered · signs surveyed, systems asleep · v0.3.0</p>
+    <p class="colophon">All twelve marshes entered · current, kingfisher and mist awake · v0.4.0</p>
   </section>
 </div>
 
-<script type="module" src="game.js?v=0.3.0"></script>
+<script type="module" src="game.js?v=0.4.0"></script>
 </body>
 </html>
