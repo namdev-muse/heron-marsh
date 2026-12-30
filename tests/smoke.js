@@ -1,4 +1,4 @@
-// The Heron Marsh v0.3.0 — smoke tests for the pure sim.
+// The Heron Marsh v0.4.0 — smoke tests for the pure sim.
 import {
   VERSION, MARSHES, SEALED_MARSHES, SYSTEMS, MARSH_SYSTEMS, MARSH_PARS,
   CADENCE, parseMarsh, createState, step, denial, legalMoves, tileAt,
@@ -13,11 +13,11 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('version 0.4.0', VERSION === '0.4.0', VERSION);
 check('12 marshes shipped', MARSHES.length === 12);
-check('no marshes sealed at M3', SEALED_MARSHES.length === 0);
-check('depth systems sealed at M3',
-  SYSTEMS.current === false && SYSTEMS.kingfisher === false && SYSTEMS.mist === false);
+check('no marshes sealed', SEALED_MARSHES.length === 0);
+check('depth systems awake at M4',
+  SYSTEMS.current === true && SYSTEMS.kingfisher === true && SYSTEMS.mist === true);
 check('systems bind VII current / VIII kingfisher / IX mist / X-XII combined',
   JSON.stringify(MARSH_SYSTEMS) === JSON.stringify({
     7: ['current'], 8: ['kingfisher'], 9: ['mist'],
@@ -25,9 +25,13 @@ check('systems bind VII current / VIII kingfisher / IX mist / X-XII combined',
     12: ['current', 'kingfisher', 'mist'] }));
 check('cadences current 4 / kingfisher 5 / mist 6',
   CADENCE.current === 4 && CADENCE.kingfisher === 5 && CADENCE.mist === 6);
-check('shipped marshes bind no systems',
-  MARSHES.every((m) => parseMarsh(m).systems.length === 0 &&
+check('marshes I-VI bind no systems (signs only)',
+  MARSHES.slice(0, 6).every((m) => parseMarsh(m).systems.length === 0 &&
     createState(parseMarsh(m)).systems.size === 0));
+check('marshes VII-XII bind their systems',
+  MARSHES.slice(6).every((m) =>
+    JSON.stringify(parseMarsh(m).systems) === JSON.stringify(MARSH_SYSTEMS[m.id]) &&
+    createState(parseMarsh(m)).systems.size === MARSH_SYSTEMS[m.id].length));
 check('marsh IV carries the current sign, inert',
   MARSHES[3].seed.system === 'current' &&
   JSON.stringify(MARSHES[3].seed.rows) === '[1]' &&
@@ -52,12 +56,16 @@ check('X current+kingfisher / XI kingfisher+mist / XII all three signs',
   parseMarsh(MARSHES[9]).seeds.map((s) => s.system).join('+') === 'current+kingfisher' &&
   parseMarsh(MARSHES[10]).seeds.map((s) => s.system).join('+') === 'kingfisher+mist' &&
   parseMarsh(MARSHES[11]).seeds.map((s) => s.system).join('+') === 'current+kingfisher+mist');
-check('sign labels state they are inert today',
-  MARSHES.slice(3).every((m) => parseMarsh(m).seeds.every((s) =>
+check('sign labels IV-VI state they are inert today',
+  MARSHES.slice(3, 6).every((m) => parseMarsh(m).seeds.every((s) =>
     /still|only watching/.test(s.label))));
-check('sawtooth VII rest / VIII rise / IX rest / X rise / XI rest / XII spike pars',
-  MARSH_PARS[7] === 16 && MARSH_PARS[8] === 21 && MARSH_PARS[9] === 19 &&
-  MARSH_PARS[10] === 22 && MARSH_PARS[11] === 20 && MARSH_PARS[12] === 24);
+check('binding labels VII-XII state cadence/quota, never inert',
+  MARSHES.slice(6).every((m) => parseMarsh(m).seeds.every((s) =>
+    !/still today|only watching/.test(s.label) &&
+    /every \d(th|st) step/.test(s.label))));
+check('binding pars VII-XII re-certified under awake systems',
+  MARSH_PARS[7] === 18 && MARSH_PARS[8] === 19 && MARSH_PARS[9] === 19 &&
+  MARSH_PARS[10] === 20 && MARSH_PARS[11] === 17 && MARSH_PARS[12] === 20);
 check('sawtooth IV rest / V rise / VI spike pars',
   MARSH_PARS[4] === 12 && MARSH_PARS[5] === 16 && MARSH_PARS[6] === 20);
 
@@ -190,7 +198,7 @@ check('rank S at par', rankFor(6, 6) === 'S');
 check('rank A at par+2', rankFor(8, 6) === 'A');
 check('rank B beyond', rankFor(9, 6) === 'B');
 
-// M4 helpers, bound while sealed.
+// Depth-system helpers, bound in step() since M4.
 {
   const g = parseMarsh(MARSHES[1]);
   const fish = [{ x: 3, y: 0 }, { x: 6, y: 2 }];
@@ -215,9 +223,105 @@ check('rank B beyond', rankFor(9, 6) === 'B');
   check('mist hides fish beyond 2 tiles', hidden.length === 2);
   check('mist shows fish within 2 tiles',
     mistHiddenFish(fish, { x: 3, y: 1 }).length === 1);
-  check('countdowns empty while systems sealed',
+  check('countdowns empty on sign-only marshes',
     Object.keys(countdowns(createState(g))).length === 0);
+  check('mist starts thin, first thickening at step 6',
+    !mistIsThick(1) && !mistIsThick(2) && !mistIsThick(5) &&
+    mistIsThick(12) && mistIsThick(14) && !mistIsThick(15));
   void key; void tileAt;
+}
+
+// Binding systems in step(): cadences, resolution order, quota.
+{
+  // Current: VII, 4th step drifts row-2 fish east.
+  const g = parseMarsh(MARSHES[6]);
+  const st = createState(g);
+  check('VII countdown starts at 4', countdowns(st).current === 4);
+  st.moves = 3;
+  st.fish = [{ x: 3, y: 2, id: 0 }, { x: 0, y: 4, id: 1 }];
+  const ev = step(st, 0, 3, g.par);
+  check('current drifts row fish east on 4th step',
+    ev.ok && ev.drifted.length === 1 && ev.drifted[0].from.x === 3 &&
+    ev.drifted[0].to.x === 4 && st.fish[0].x === 4, JSON.stringify(ev.drifted));
+  check('countdown resets after drift', countdowns(st).current === 4);
+}
+{
+  // Kingfisher: VIII, 5th step takes fish nearest perch (8,1).
+  const g = parseMarsh(MARSHES[7]);
+  const st = createState(g);
+  st.moves = 4;
+  st.fish = [{ x: 7, y: 1, id: 0 }, { x: 0, y: 0, id: 1 },
+    { x: 0, y: 2, id: 2 }, { x: 2, y: 2, id: 3 }, { x: 6, y: 4, id: 4 }];
+  st.caught = 2;
+  const ev = step(st, 1, 4, g.par); // mud south, ripple, then dive
+  check('kingfisher takes fish nearest perch on 5th step',
+    ev.ok && ev.kingfisherTook && ev.kingfisherTook.x === 7 &&
+    ev.kingfisherTook.y === 1 && st.lost === 1 && ev.lostCount === 1,
+    JSON.stringify(ev.kingfisherTook));
+  check('quota reported on kingfisher marsh', ev.quota === 4 && st.quota === 4);
+}
+{
+  // Quota unreachable after a take: dawn spent at once, named.
+  const g = parseMarsh(MARSHES[7]);
+  const st = createState(g);
+  st.moves = 4; st.caught = 0;
+  st.fish = [{ x: 7, y: 1, id: 0 }, { x: 0, y: 0, id: 1 },
+    { x: 0, y: 2, id: 2 }, { x: 2, y: 2, id: 3 }];
+  const ev = step(st, 1, 4, g.par);
+  check('quota unreachable fails at once, named quota',
+    ev.ok && st.status === 'spent' && ev.failed === 'quota', ev.failed);
+}
+{
+  // Kingfisher empties the marsh with quota met: won.
+  const g = parseMarsh(MARSHES[7]);
+  const st = createState(g);
+  st.moves = 4; st.caught = 4; st.lost = 2;
+  st.fish = [{ x: 7, y: 1, id: 0 }];
+  const ev = step(st, 1, 4, g.par);
+  check('kingfisher emptying marsh at quota wins',
+    ev.ok && ev.kingfisherTook && st.status === 'won' && ev.won === true);
+}
+{
+  // No system fires on the step that catches the last fish,
+  // even on a shared cadence step (move 20 on XII).
+  const g = parseMarsh(MARSHES[11]);
+  const st = createState(g);
+  st.moves = 19; st.caught = 6; st.lost = 3;
+  st.heron = { x: 6, y: 2 };
+  st.fish = [{ x: 7, y: 2, id: 0 }];
+  const ev = step(st, 7, 2, g.par);
+  check('last catch fires no system and wins',
+    ev.ok && ev.caught && ev.drifted.length === 0 && !ev.kingfisherTook &&
+    st.status === 'won');
+}
+{
+  // Resolution order: current drifts before the kingfisher
+  // chooses, on the shared move-20 cadence (X).
+  const g = parseMarsh(MARSHES[9]);
+  const st = createState(g);
+  st.moves = 19; st.caught = 5;
+  st.fish = [{ x: 5, y: 2, id: 0 }, { x: 7, y: 0, id: 1 },
+    { x: 0, y: 4, id: 2 }, { x: 0, y: 2, id: 3 }];
+  const ev = step(st, 1, 0, g.par);
+  check('current drifts before kingfisher chooses (move 20)',
+    ev.ok && ev.drifted.some((d) => d.from.x === 5 && d.to.x === 6) &&
+    ev.kingfisherTook && ev.kingfisherTook.x === 6 && ev.kingfisherTook.y === 2,
+    JSON.stringify({ drifted: ev.drifted, took: ev.kingfisherTook }));
+}
+{
+  // Mist: IX thickens on 6th step, hides far fish, lifts at 9.
+  const g = parseMarsh(MARSHES[8]);
+  const st = createState(g);
+  check('IX mist countdown starts at 6', countdowns(st).mist === 6);
+  st.moves = 5;
+  const ev = step(st, 6, 0, g.par);
+  check('mist thick on 6th step, far fish hidden',
+    ev.ok && ev.mistThick && ev.mistHidden.length >= 3,
+    JSON.stringify(ev.mistHidden));
+  const st2 = createState(g);
+  st2.moves = 8; st2.heron = { x: 6, y: 0 };
+  const ev2 = step(st2, 7, 0, g.par);
+  check('mist lifts on 9th step', ev2.ok && !ev2.mistThick && ev2.mistHidden.length === 0);
 }
 
 console.log(`smoke: ${passed} passed, ${failed} failed`);
