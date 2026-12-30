@@ -1,4 +1,4 @@
-// The Heron Marsh v0.5.0 — pure deterministic sim.
+// The Heron Marsh v1.0.0 — pure deterministic sim.
 // No DOM, no randomness: the marsh, the heron's steps, the
 // ripple-flee rule, mud costs, denials and ranks are all decided
 // here so tests can certify every marsh with an exact solver.
@@ -16,9 +16,9 @@
 // inside the budget. Only legal adjacent tiles are ever lit —
 // the marsh never suggests a route.
 
-export const VERSION = '0.5.0';
+export const VERSION = '1.0.0';
 
-// Depth systems, unsealed at M4 (v0.5.0): the current wakes
+// Depth systems, unsealed at M4 (v0.4.0): the current wakes
 // VII, the kingfisher VIII, the mist IX, combined X–XII.
 // I–VI keep the signs inert so each system is taught at first
 // contact before the combinations (X current+kingfisher, XI

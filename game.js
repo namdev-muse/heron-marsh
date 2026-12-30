@@ -1,4 +1,4 @@
-// The Heron Marsh v0.5.0 — Three.js dawn marsh.
+// The Heron Marsh v1.0.0 — Three.js dawn marsh.
 // Step the heron, ambush from the reeds, catch every fish before
 // the dawn budget runs out. Pure sim in physics.js; this file is
 // the authored 3D marsh, the warden's-logbook UI and the juice.
@@ -7,7 +7,7 @@ import {
   VERSION, MARSHES, SEALED_MARSHES, SYSTEMS,
   parseMarsh, createState, step, denial, legalMoves, tileAt, tileName,
   countdowns, mistIsThick, mistHiddenFish,
-} from './physics.js?v=0.5.0';
+} from './physics.js?v=1.0.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
