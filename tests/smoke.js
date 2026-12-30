@@ -1,4 +1,4 @@
-// The Heron Marsh v0.2.0 — smoke tests for the pure sim.
+// The Heron Marsh v0.3.0 — smoke tests for the pure sim.
 import {
   VERSION, MARSHES, SEALED_MARSHES, SYSTEMS, MARSH_SYSTEMS, MARSH_PARS,
   CADENCE, parseMarsh, createState, step, denial, legalMoves, tileAt,
@@ -13,11 +13,10 @@ function check(name, cond, extra) {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 }
 
-check('version 0.2.0', VERSION === '0.2.0', VERSION);
-check('6 marshes shipped', MARSHES.length === 6);
-check('marshes VII-XII sealed', SEALED_MARSHES.length === 6 &&
-  SEALED_MARSHES[0].roman === 'VII' && SEALED_MARSHES[5].roman === 'XII');
-check('depth systems sealed at M2',
+check('version 0.3.0', VERSION === '0.3.0', VERSION);
+check('12 marshes shipped', MARSHES.length === 12);
+check('no marshes sealed at M3', SEALED_MARSHES.length === 0);
+check('depth systems sealed at M3',
   SYSTEMS.current === false && SYSTEMS.kingfisher === false && SYSTEMS.mist === false);
 check('systems bind VII current / VIII kingfisher / IX mist / X-XII combined',
   JSON.stringify(MARSH_SYSTEMS) === JSON.stringify({
@@ -40,7 +39,25 @@ check('marsh VI carries the mist sign, inert',
   MARSHES[5].seed.system === 'mist' &&
   JSON.stringify(MARSHES[5].seed.rows) === '[0,1]' &&
   /still thin/.test(MARSHES[5].seed.label));
-check('marshes I-III carry no sign', MARSHES.slice(0, 3).every((m) => !m.seed));
+check('marshes I-III carry no sign', MARSHES.slice(0, 3).every((m) => !m.seed && !m.seeds));
+check('marshes IV-XII carry signs on every page',
+  MARSHES.slice(3).every((m) => parseMarsh(m).seeds.length >= 1));
+check('VII current / VIII kingfisher / IX mist signs surveyed',
+  parseMarsh(MARSHES[6]).seeds[0].system === 'current' &&
+  JSON.stringify(parseMarsh(MARSHES[6]).seeds[0].rows) === '[2]' &&
+  parseMarsh(MARSHES[7]).seeds[0].system === 'kingfisher' &&
+  parseMarsh(MARSHES[7]).seeds[0].perch.x === 8 &&
+  parseMarsh(MARSHES[8]).seeds[0].system === 'mist');
+check('X current+kingfisher / XI kingfisher+mist / XII all three signs',
+  parseMarsh(MARSHES[9]).seeds.map((s) => s.system).join('+') === 'current+kingfisher' &&
+  parseMarsh(MARSHES[10]).seeds.map((s) => s.system).join('+') === 'kingfisher+mist' &&
+  parseMarsh(MARSHES[11]).seeds.map((s) => s.system).join('+') === 'current+kingfisher+mist');
+check('sign labels state they are inert today',
+  MARSHES.slice(3).every((m) => parseMarsh(m).seeds.every((s) =>
+    /still|only watching/.test(s.label))));
+check('sawtooth VII rest / VIII rise / IX rest / X rise / XI rest / XII spike pars',
+  MARSH_PARS[7] === 16 && MARSH_PARS[8] === 21 && MARSH_PARS[9] === 19 &&
+  MARSH_PARS[10] === 22 && MARSH_PARS[11] === 20 && MARSH_PARS[12] === 24);
 check('sawtooth IV rest / V rise / VI spike pars',
   MARSH_PARS[4] === 12 && MARSH_PARS[5] === 16 && MARSH_PARS[6] === 20);
 

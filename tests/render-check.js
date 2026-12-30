@@ -1,8 +1,9 @@
-// The Heron Marsh v0.2.0 — headless render check.
+// The Heron Marsh v0.3.0 — headless render check.
 // Captures menu / marsh I / mid-wade / win / fail / marsh III /
-// IV / V / VI / portrait / wide and asserts version, menu,
-// sealed chips, seed signs, settings, solver-line wins (I and
-// VI, hardest new marsh), greedy fail, no page errors.
+// IV / V / VI / VII-XII / portrait / wide and asserts version,
+// menu, sealed system chips, seed signs on every surveyed page,
+// settings, solver-line wins (I, VI and XII, hardest marsh),
+// greedy fail, no page errors.
 import path from 'node:path';
 import { launchGame, makeChecker, GAME_DIR } from './browser-harness.js';
 
@@ -13,17 +14,17 @@ const { page } = game;
 try {
   await game.goto('');
   const version = await page.evaluate(() => window.__heron.version);
-  check('hook version 0.2.0', version === '0.2.0', version);
+  check('hook version 0.3.0', version === '0.3.0', version);
   check('menu mode at boot', await page.evaluate(() => window.__heron.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes('Heron'));
   check('menu lists marsh I open', menuText.includes('First Light'));
   check('menu lists marsh III open', menuText.includes('Mud and Measure'));
   check('menu lists marsh VI open', menuText.includes('Where the Heronry Wakes'));
-  check('menu lists marsh XII sealed', menuText.includes('The Whole Marsh'));
-  check('menu has 6 open + 6 sealed entries', await page.evaluate(() =>
+  check('menu lists marsh XII open', menuText.includes('The Whole Marsh'));
+  check('menu has 12 open + 0 sealed entries', await page.evaluate(() =>
     document.querySelectorAll('#marsh-list .marsh-entry').length === 12 &&
-    document.querySelectorAll('#marsh-list .marsh-entry.sealed').length === 6));
+    document.querySelectorAll('#marsh-list .marsh-entry.sealed').length === 0));
   check('menu sealed system chips', menuText.includes('Current wakes VII') &&
     menuText.includes('Kingfisher wakes VIII') && menuText.includes('Mist wakes IX'));
   const settings = await page.evaluate(() => window.__heron.settings());
@@ -143,6 +144,49 @@ try {
     JSON.stringify(state));
   await page.waitForTimeout(1000);
   await game.shot(path.join(shots, 'marsh6-win.png'));
+
+  // Marshes VII-XI seed signs named; XII solver line (hardest).
+  const signPages = [
+    [7, 16, 'Current sign — middle row surveyed'],
+    [8, 21, 'Kingfisher sign — on its perch'],
+    [9, 19, 'Mist sign — north banks surveyed'],
+    [10, 22, 'Current sign — middle row surveyed'],
+    [11, 20, 'Kingfisher sign — on its perch'],
+  ];
+  for (const [id, par, chip] of signPages) {
+    await page.evaluate((n) => window.__heron.startLevel(n), id);
+    await page.waitForTimeout(450);
+    state = await page.evaluate(() => window.__heron.state());
+    check('marsh ' + id + ' playing, par ' + par + ', no systems bound',
+      state.marsh === id && state.par === par && state.systems.length === 0,
+      JSON.stringify(state));
+    check('marsh ' + id + ' sign named inert', await page.evaluate((c) =>
+      document.getElementById('rule-chips').textContent.includes(c), chip));
+    await game.shot(path.join(shots, 'marsh' + id + '.png'));
+  }
+  check('marsh XI carries two seed chips', await page.evaluate(() =>
+    document.querySelectorAll('#rule-chips .seed-chip').length === 2));
+  await game.goto('?level=12');
+  await page.waitForTimeout(600);
+  state = await page.evaluate(() => window.__heron.state());
+  check('deep link level=12, par 24', state.marsh === 12 && state.par === 24,
+    JSON.stringify(state));
+  check('marsh XII carries three seed chips, all inert', await page.evaluate(() =>
+    document.querySelectorAll('#rule-chips .seed-chip').length === 3 &&
+    document.getElementById('rule-chips').textContent.includes('still today')));
+  await game.shot(path.join(shots, 'marsh12.png'));
+  for (const [x, y] of [[0,1],[0,0],[0,1],[0,2],[0,3],[0,4],[0,3],[1,3],[2,3],
+      [2,2],[3,2],[3,3],[3,4],[4,4],[5,4],[6,4],[7,4],[7,3],[7,2],[6,2],
+      [6,1],[6,0],[5,0],[4,0]]) {
+    await page.evaluate(([gx, gy]) => window.__heron.stepTo(gx, gy), [x, y]);
+    await page.waitForTimeout(80);
+  }
+  state = await page.evaluate(() => window.__heron.state());
+  check('marsh XII solver line wins at par rank S',
+    state.status === 'won' && state.rank === 'S' && state.spent === 24,
+    JSON.stringify(state));
+  await page.waitForTimeout(1000);
+  await game.shot(path.join(shots, 'marsh12-win.png'));
 
   // Portrait + wide sweeps.
   await page.setViewportSize({ width: 760, height: 1100 });
