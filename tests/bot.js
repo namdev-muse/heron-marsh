@@ -1,4 +1,4 @@
-// The Heron Marsh v0.4.0 — bot certification.
+// The Heron Marsh v0.5.0 — bot certification.
 // Standard: solver line wins at par rank S; random legal-stepping
 // bot wins ≤5% from marsh II on (teaching marsh I may pass
 // often); greedy nearest-fish bot fails II onward; no-input

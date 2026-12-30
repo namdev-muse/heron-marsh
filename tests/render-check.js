@@ -1,4 +1,4 @@
-// The Heron Marsh v0.4.0 — headless render check.
+// The Heron Marsh v0.5.0 — headless render check.
 // Captures menu / marsh I / mid-wade / win / fail / marsh III /
 // IV / V / VI / VII-XII / portrait / wide and asserts version,
 // menu, awake-system chips, countdown chips on binding pages,
@@ -15,7 +15,7 @@ const { page } = game;
 try {
   await game.goto('');
   const version = await page.evaluate(() => window.__heron.version);
-  check('hook version 0.4.0', version === '0.4.0', version);
+  check('hook version 0.5.0', version === '0.5.0', version);
   check('menu mode at boot', await page.evaluate(() => window.__heron.mode()) === 'menu');
   const menuText = await page.evaluate(() => document.getElementById('menu').innerText);
   check('menu title', menuText.includes('Heron'));
@@ -151,7 +151,7 @@ try {
   // Marshes VII-XI binding systems + countdown chips; system
   // events fire on the solver lines; XII solver line (hardest).
   const bindingPages = [
-    [7, 18, ['current'], 'Current — middle row drifts east · next drift in 4 steps'],
+    [7, 18, ['current'], 'Current — drifts east · next drift in 4 steps'],
     [8, 19, ['kingfisher'], 'Kingfisher — dives in 5 steps · quota 4 · taken 0'],
     [9, 19, ['mist'], 'Mist thin — thickens in 6 steps'],
     [10, 20, ['current', 'kingfisher'], 'next drift in 4 steps'],
