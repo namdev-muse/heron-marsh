@@ -1,4 +1,4 @@
-// The Heron Marsh v0.2.0 — Three.js dawn marsh.
+// The Heron Marsh v0.3.0 — Three.js dawn marsh.
 // Step the heron, ambush from the reeds, catch every fish before
 // the dawn budget runs out. Pure sim in physics.js; this file is
 // the authored 3D marsh, the warden's-logbook UI and the juice.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, MARSHES, SEALED_MARSHES, SYSTEMS,
   parseMarsh, createState, step, denial, legalMoves, tileAt, tileName,
-} from './physics.js?v=0.2.0';
+} from './physics.js?v=0.3.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -575,10 +575,11 @@ function lilyPad(rnd) {
   return grp;
 }
 
-// ---- depth-system signs (M2: visible, named, inert) ----
-// Each sign belongs to exactly one marsh and one future system:
-// current streaks IV, kingfisher perch V, mist banks VI. They
-// move nothing and hide nothing until VII/VIII/IX wake them.
+// ---- depth-system signs (M2 first signs, M3 every page) ----
+// Current streaks, the kingfisher perch and mist banks are drawn
+// wherever a marsh surveys them (IV–VI first signs, VII–IX one
+// each, X–XII combined). They move nothing, take nothing and
+// hide nothing until M4 wakes the systems.
 function makeKingfisher() {
   const grp = new THREE.Group();
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 1.9, 8), MAT.bark);
@@ -643,14 +644,17 @@ function buildSeedSign(g) {
   seedStreaks = [];
   seedBird = null;
   seedMist = [];
-  if (!g.seed) return;
-  const rnd = seeded(700 + g.id * 31);
-  if (g.seed.system === 'current') {
+  for (const seed of g.seeds) buildOneSeedSign(g, seed);
+}
+
+function buildOneSeedSign(g, seed) {
+  const rnd = seeded(700 + g.id * 31 + seed.system.length * 7);
+  if (seed.system === 'current') {
     // pale eastward streaks lying on the marked row's water
     const streakMat = new THREE.MeshBasicMaterial({
       color: 0xf4ecd2, transparent: true, opacity: 0.75, depthWrite: false,
     });
-    for (const row of g.seed.rows) {
+    for (const row of seed.rows) {
       for (let x = 0; x < g.cols; x++) {
         const tile = tileAt(g, x, row);
         if (!tile || tile.rock || tile.log) continue;
@@ -677,16 +681,16 @@ function buildSeedSign(g) {
         marshGroup.add(chev);
       }
     }
-  } else if (g.seed.system === 'kingfisher') {
+  } else if (seed.system === 'kingfisher') {
     seedBird = makeKingfisher();
-    const pos = worldOf(g, g.seed.perch.x, g.seed.perch.y);
+    const pos = worldOf(g, seed.perch.x, seed.perch.y);
     seedBird.position.set(pos.x + 0.3, -0.35, pos.z);
     seedBird.rotation.y = Math.PI; // face west, over the marsh
     seedBird.scale.setScalar(1.35);
     marshGroup.add(seedBird);
-  } else if (g.seed.system === 'mist') {
+  } else if (seed.system === 'mist') {
     // thin banks hanging over the north rows; fish stay visible
-    for (const row of g.seed.rows) {
+    for (const row of seed.rows) {
       for (let i = 0; i < 3; i++) {
         const sheet = new THREE.Mesh(
           new THREE.PlaneGeometry(3.6 + rnd() * 1.6, 1.35 + rnd() * 0.45),
@@ -708,6 +712,7 @@ function buildMarsh(g) {
   marshGroup = new THREE.Group();
   tileMeshes = [];
   fishMeshes = [];
+  for (const r of ripples) { scene.remove(r.ring); r.ring.geometry.dispose(); }
   ripples = [];
   const rnd = seeded(1000 + g.id * 77);
   // board plinth: a reed-framed raft the marsh sits on
@@ -909,11 +914,13 @@ const WAKES = { current: 'VII', kingfisher: 'VIII', mist: 'IX' };
 const SYSTEM_LABEL = { current: 'Current', kingfisher: 'Kingfisher', mist: 'Mist' };
 function renderChips(el, marsh = null) {
   el.innerHTML = '';
-  if (marsh && marsh.seed) {
-    const chip = document.createElement('span');
-    chip.className = 'chip seed-chip';
-    chip.textContent = marsh.seed.label;
-    el.appendChild(chip);
+  if (marsh) {
+    for (const seed of marsh.seeds) {
+      const chip = document.createElement('span');
+      chip.className = 'chip seed-chip';
+      chip.textContent = seed.label;
+      el.appendChild(chip);
+    }
   }
   for (const name of Object.keys(SYSTEMS)) {
     const chip = document.createElement('span');
@@ -1193,11 +1200,12 @@ canvas.addEventListener('pointermove', (ev) => {
   const hasFish = state.fish.some((f) => f.x === tile.x && f.y === tile.y);
   const why = denial(state, tile.x, tile.y);
   let seedNote = '';
-  const seed = current.marsh.seed;
-  if (seed && seed.rows && seed.rows.includes(tile.y))
-    seedNote = seed.system === 'current'
-      ? ' · pale current streaks (still today)'
-      : ' · mist bank overhead (thin today)';
+  for (const seed of current.marsh.seeds) {
+    if (seed.rows && seed.rows.includes(tile.y))
+      seedNote += seed.system === 'current'
+        ? ' · pale current streaks (still today)'
+        : ' · mist bank overhead (thin today)';
+  }
   $('hover-note').textContent = 'Beside you: ' + tileName(tile, hasFish) + seedNote +
     (why && Math.abs(tile.x - state.heron.x) + Math.abs(tile.y - state.heron.y) === 1
       ? ' — ' + why : '');
@@ -1435,7 +1443,7 @@ startBackdropMarsh();
 mode = 'menu';
 const levelParam = parseInt(params.get('level') || '', 10);
 if (levelParam >= 1 && levelParam <= SHIPPED) startMarsh(levelParam);
-else if (UNLOCK) banner('Logbook open — marshes I–VI entered, VII–XII sealed.', 2200);
+else if (UNLOCK) banner('Logbook open — all twelve marshes entered; the systems still sleep.', 2200);
 animate();
 
 window.__heron = {

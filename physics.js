@@ -1,4 +1,4 @@
-// The Heron Marsh v0.2.0 — pure deterministic sim.
+// The Heron Marsh v0.3.0 — pure deterministic sim.
 // No DOM, no randomness: the marsh, the heron's steps, the
 // ripple-flee rule, mud costs, denials and ranks are all decided
 // here so tests can certify every marsh with an exact solver.
@@ -16,7 +16,7 @@
 // inside the budget. Only legal adjacent tiles are ever lit —
 // the marsh never suggests a route.
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 // Depth systems, sealed at M1 as "?" chips with pure helpers
 // bound and smoke-tested below; flags false until M4 unseals
@@ -37,7 +37,10 @@ export const MARSH_SYSTEMS = Object.freeze({
 export const CADENCE = Object.freeze({ current: 4, kingfisher: 5, mist: 6 });
 // Solver-certified pars, recorded so the browser never has to
 // solve at load; tests re-certify every entry.
-export const MARSH_PARS = Object.freeze({ 1: 6, 2: 10, 3: 16, 4: 12, 5: 16, 6: 20 });
+export const MARSH_PARS = Object.freeze({
+  1: 6, 2: 10, 3: 16, 4: 12, 5: 16, 6: 20,
+  7: 16, 8: 21, 9: 19, 10: 22, 11: 20, 12: 24,
+});
 
 export const DIRS = Object.freeze([
   { dx: 0, dy: -1, name: 'north' },
@@ -133,18 +136,122 @@ export const MARSHES = [
       'F.m.r.F.',
     ],
   },
+  {
+    // Surveyed at M3, signs on the page, systems still sealed:
+    // the current's streaks mark the middle row (row 2), eastward.
+    // The water is still today; M4 wakes the current here.
+    id: 7, roman: 'VII', name: 'The Slow Current', sub: 'Streaks surveyed, water still',
+    budget: 19,
+    hint: 'The middle row is surveyed for the current — pale streaks running east, but the water is still today and moves nothing. Wade the reed beds and mind the mud.',
+    seeds: [{ system: 'current', rows: [2], dir: { dx: 1, dy: 0 },
+      label: 'Current sign — middle row surveyed, still today' }],
+    map: [
+      '..r.F...',
+      '.r.m#rF.',
+      'H.rF....',
+      '.r.#.r..',
+      'F...m.r.',
+    ],
+  },
+  {
+    // The kingfisher keeps its perch east of the marsh (x=8) and
+    // only watches; M4 wakes it here.
+    id: 8, roman: 'VIII', name: 'The Kingfisher', sub: 'Watched from the east perch',
+    budget: 24,
+    hint: 'Five fish, and the kingfisher on its perch to the east, watching every ripple. It takes nothing today. Start in the south shallows and work the reeds north.',
+    seeds: [{ system: 'kingfisher', perch: { x: 8, y: 1 },
+      label: 'Kingfisher sign — on its perch, only watching' }],
+    map: [
+      'F.r...F.',
+      '.r#..r..',
+      '..rF.m#F',
+      '.r..r...',
+      'H.m.r.F.',
+    ],
+  },
+  {
+    // Mist banks hang over the north rows but stay thin; every
+    // fish is plain to see. M4 wakes the mist here.
+    id: 9, roman: 'IX', name: 'Mist Over Water', sub: 'Banks surveyed, still thin',
+    budget: 22,
+    hint: 'You begin in the north-east shallows, under mist banks that hang thin over the north rows. Every fish is plain to see today — the mist hides nothing yet.',
+    seeds: [{ system: 'mist', rows: [0, 1],
+      label: 'Mist sign — north banks surveyed, still thin' }],
+    map: [
+      'F.r.m.FH',
+      '.m#F.r..',
+      '..r..m#.',
+      '.rF.r..F',
+      '..m..r..',
+    ],
+  },
+  {
+    // Combined signs: current streaks on the middle row and the
+    // kingfisher east. Both inert until M4.
+    id: 10, roman: 'X', name: 'Current and Wing', sub: 'Streaks and a watching wing',
+    budget: 25,
+    hint: 'Two signs on one page: current streaks surveyed along the middle row, and the kingfisher watching from the east. Both are still today — wade the old way, quietly.',
+    seeds: [
+      { system: 'current', rows: [2], dir: { dx: 1, dy: 0 },
+        label: 'Current sign — middle row surveyed, still today' },
+      { system: 'kingfisher', perch: { x: 8, y: 3 },
+        label: 'Kingfisher sign — on its perch, only watching' },
+    ],
+    map: [
+      'H..r.F..',
+      '#r#m.mF.',
+      '..rF.#..',
+      '.r.m.r..',
+      'F..r..F.',
+    ],
+  },
+  {
+    // Combined signs: kingfisher east and thin mist north.
+    id: 11, roman: 'XI', name: 'The Veiled Reach', sub: 'Thin mist, a watching wing',
+    budget: 23,
+    hint: 'Six fish from the south-east shallows. Thin mist banks hang over the north rows and the kingfisher watches from the east — signs only, today; nothing is hidden and nothing is taken.',
+    seeds: [
+      { system: 'kingfisher', perch: { x: 8, y: 2 },
+        label: 'Kingfisher sign — on its perch, only watching' },
+      { system: 'mist', rows: [0, 1],
+        label: 'Mist sign — north banks surveyed, still thin' },
+    ],
+    map: [
+      'F.r.m.F.',
+      '.r#F.r..',
+      '..r#.m#F',
+      '.rF.r...',
+      '..m.r.FH',
+    ],
+  },
+  {
+    // Every sign on one page: current, kingfisher and mist,
+    // all surveyed, all still. M4 wakes them together here.
+    id: 12, roman: 'XII', name: 'The Whole Marsh', sub: 'Every sign on one page',
+    budget: 27,
+    hint: 'The whole marsh on one page: current streaks on the middle row, the kingfisher east, mist banks north — every sign surveyed, every one still today. Six fish, one dawn, no wasted steps.',
+    seeds: [
+      { system: 'current', rows: [2], dir: { dx: 1, dy: 0 },
+        label: 'Current sign — middle row surveyed, still today' },
+      { system: 'kingfisher', perch: { x: 8, y: 0 },
+        label: 'Kingfisher sign — on its perch, only watching' },
+      { system: 'mist', rows: [0, 1],
+        label: 'Mist sign — north banks surveyed, still thin' },
+    ],
+    map: [
+      'F.rm.F..',
+      '.r#m.rF.',
+      'H.rF.#..',
+      '..r.mrL.',
+      'F.m.r.F.',
+    ],
+  },
 ];
 
-// Marshes VII–XII are sealed until M3 surveys them; the logbook
-// lists them by name so the next unlock is always visible.
-export const SEALED_MARSHES = Object.freeze([
-  { id: 7, roman: 'VII', name: 'The Slow Current' },
-  { id: 8, roman: 'VIII', name: 'The Kingfisher' },
-  { id: 9, roman: 'IX', name: 'Mist Over Water' },
-  { id: 10, roman: 'X', name: 'Current and Wing' },
-  { id: 11, roman: 'XI', name: 'The Veiled Reach' },
-  { id: 12, roman: 'XII', name: 'The Whole Marsh' },
-]);
+// All twelve marshes are entered in the logbook as of M3
+// (v0.3.0); no pages remain sealed. The depth systems stay
+// sealed as "?" chips until M4 wakes them.
+export const SEALED_MARSHES = Object.freeze([]);
 
 export function parseMarsh(marsh) {
   const rows = marsh.map.length;
@@ -171,6 +278,7 @@ export function parseMarsh(marsh) {
   }
   return {
     ...marsh, cols, rows, tiles, start, fish0: fish,
+    seeds: marsh.seeds ?? (marsh.seed ? [marsh.seed] : []),
     systems: [], // binding systems attach at M4 (MARSH_SYSTEMS)
     par: MARSH_PARS[marsh.id] ?? null,
   };

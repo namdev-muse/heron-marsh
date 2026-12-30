@@ -5,7 +5,7 @@ logbook. Step the heron through mist and reed beds and catch
 every fish before the dawn runs out.
 
 **Play:** https://namdev-muse.github.io/heron-marsh/
-*(v0.2.0 — marshes I–VI entered, VII–XII sealed. Run locally with
+*(v0.3.0 — all twelve marshes entered, signs surveyed, systems asleep. Run locally with
 `npm run serve` and open http://localhost:8998/.)*
 
 ![The warden's logbook menu](docs/screenshots/menu.png)
@@ -33,13 +33,13 @@ every fish before the dawn runs out.
 Only legal tiles are lit, with their cost in pips — the marsh
 never suggests a route.
 
-Marshes IV–VI carry the first signs of what wakes later —
-pale **current streaks** on still water (IV), a **kingfisher**
-watching from its east perch (V), thin **mist banks** over the
-north rows (VI). The signs are inert: they move nothing, take
-nothing and hide nothing. Later entries wake the **current**
-(VII), the **kingfisher** (VIII) and the **mist** (IX); their
-pages are still sealed.
+From marsh IV on, the pages carry **signs** of what wakes
+later — pale **current streaks** on still water, a
+**kingfisher** watching from its east perch, thin **mist
+banks** over the north rows — one sign each on IV–IX, combined
+on X–XII. The signs are surveyed but inert: they move nothing,
+take nothing and hide nothing. The **current**, **kingfisher**
+and **mist** systems themselves still sleep.
 
 ![Wading marsh I](docs/screenshots/mid.png)
 
@@ -53,7 +53,12 @@ pages are still sealed.
 | IV | The Lily Causeway | A quiet reed causeway; the current's sign, still water |
 | V | The Long Shallows | Four fish, watched by the kingfisher |
 | VI | Where the Heronry Wakes | Five fish under thin mist banks |
-| VII–XII | — | Sealed in the logbook, for now |
+| VII | The Slow Current | Current streaks surveyed on the middle row |
+| VIII | The Kingfisher | Five fish, watched from the east perch |
+| IX | Mist Over Water | North-east start under thin mist banks |
+| X | Current and Wing | Streaks and a watching wing, both still |
+| XI | The Veiled Reach | Six fish; thin mist, a watching wing |
+| XII | The Whole Marsh | Every sign on one page; six fish, one dawn |
 
 ## Tech
 
