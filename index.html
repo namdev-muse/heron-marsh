@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Heron Marsh</title>
+<meta name="description" content="A 3D dawn-marsh puzzle. Step the heron through mist and reed beds to catch every fish before the dawn budget runs out — open water ripples and the fish flee, reed cover makes no ripple.">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="floaters" aria-hidden="true"></div>
+
+<div id="hud" class="hidden">
+  <section id="logbook" aria-label="Warden's logbook">
+    <div class="log-head">
+      <h1 id="marsh-name">First Light</h1>
+      <div id="dawn-box" aria-label="Steps of dawn remaining">
+        <span id="dawn-count">10</span>
+        <span id="dawn-sub">steps of dawn · par 6</span>
+      </div>
+    </div>
+    <p id="marsh-sub">Mist on still water · Marsh I</p>
+    <div id="fish-row" aria-label="Fish caught">
+      <span id="fish-pips"></span>
+      <span id="fish-note">fish caught 0 / 2</span>
+      <span id="step-note">steps 0</span>
+    </div>
+    <p id="hint"></p>
+    <div id="legend" aria-label="Tile legend">
+      <span><i class="sw water"></i>open water · ripples</span>
+      <span><i class="sw reeds"></i>reed cover · silent</span>
+      <span><i class="sw mud"></i>mud bank · 2 steps</span>
+      <span><i class="sw fish"></i>fish</span>
+      <span><i class="sw rock"></i>rock / log</span>
+    </div>
+    <div id="rule-chips"></div>
+    <p id="hover-note" aria-hidden="true">&nbsp;</p>
+    <p id="readout" role="status">The heron waits, one leg raised. Step, warden.</p>
+  </section>
+
+  <div id="banner" class="hidden" role="status"></div>
+
+  <nav id="controls" aria-label="Marsh controls">
+    <button id="restart-btn" class="log-btn" title="Wade anew (Shift+R)"><span>Anew</span><kbd>⇧R</kbd></button>
+    <button id="pause-btn" class="log-btn" title="Pause (P)"><span>Pause</span><kbd>P</kbd></button>
+    <button id="mute-btn" class="log-btn" title="Sound (M)"><span>Sound</span><kbd>M</kbd></button>
+    <button id="menu-btn" class="log-btn" title="Logbook (Esc)"><span>Logbook</span><kbd>Esc</kbd></button>
+  </nav>
+</div>
+
+<div id="endcard" class="overlay hidden">
+  <section class="log-page end-page">
+    <p class="log-kicker" id="end-kicker">Marsh I · entered in the log</p>
+    <h2 id="end-title">Every fish caught</h2>
+    <div id="rank-seal" aria-hidden="true"><span id="rank-letter">S</span></div>
+    <p id="end-body"></p>
+    <div class="end-actions">
+      <button id="end-next" class="log-btn primary"><span>Next marsh</span><kbd>↵</kbd></button>
+      <button id="end-replay" class="log-btn"><span>Wade again</span><kbd>⇧R</kbd></button>
+      <button id="end-menu" class="log-btn"><span>Logbook</span><kbd>Esc</kbd></button>
+    </div>
+  </section>
+</div>
+
+<div id="menu" class="overlay">
+  <section class="log-page menu-page">
+    <div class="reed-frame" aria-hidden="true"></div>
+    <p class="log-kicker">The marsh warden's logbook · first entry at dawn</p>
+    <h1 class="title">The Heron<br>Marsh</h1>
+    <p class="tagline">Step the heron through mist and reed beds and catch
+      every fish before the dawn runs out. Open water ripples and the fish
+      flee straight away — reed cover makes no ripple at all.</p>
+    <button id="begin-btn" class="log-btn primary begin-btn"><span>Begin the wade</span><kbd>↵</kbd></button>
+    <div id="marsh-list" aria-label="Marshes"></div>
+    <div id="menu-chips"></div>
+    <details id="howto">
+      <summary>How to wade</summary>
+      <p>Click a lit tile beside the heron, or step with the
+        <strong>arrow keys / WASD</strong>. Step onto a fish to catch it.
+        After a step onto <strong>open water</strong> or <strong>mud</strong>,
+        every fish beside you flees one tile directly away — unless its
+        escape is blocked. Stepping into <strong>reeds</strong> makes no
+        ripple: ambush from cover. Mud costs <strong>two steps</strong> of
+        dawn; rock and fallen logs give no footing. Refusals are named and
+        free. Rank <strong>S</strong> at par, <strong>A</strong> within two,
+        <strong>B</strong> inside the dawn. <strong>Shift+R</strong> wades
+        anew, <strong>P</strong> pauses, <strong>M</strong> mutes,
+        <strong>Esc</strong> returns to the logbook.</p>
+      <p>Later entries wake the <strong>current</strong>, the
+        <strong>kingfisher</strong> and the <strong>mist</strong> — their
+        pages are still sealed.</p>
+    </details>
+    <div id="settings" aria-label="Settings">
+      <label><input type="checkbox" id="set-shake"> Screen shake</label>
+      <label><input type="checkbox" id="set-flash"> Flashing &amp; bursts</label>
+      <label class="vol">Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
+    </div>
+    <p class="colophon">Marshes I–III entered · IV–XII sealed · v0.1.0</p>
+  </section>
+</div>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>

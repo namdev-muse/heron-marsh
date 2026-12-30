@@ -1,0 +1,70 @@
+# The Heron Marsh
+
+A 3D dawn-marsh puzzle, entered page by page in the warden's
+logbook. Step the heron through mist and reed beds and catch
+every fish before the dawn runs out.
+
+**Play:** https://namdev-muse.github.io/heron-marsh/
+*(v0.1.0 — marshes I–III entered, IV–XII sealed. Run locally with
+`npm run serve` and open http://localhost:8998/.)*
+
+![The warden's logbook menu](docs/screenshots/menu.png)
+
+## How to play
+
+- Click a lit tile beside the heron — or step with the
+  **arrow keys / WASD** — to wade one tile. Step onto a fish to
+  catch it.
+- **Open water ripples:** after a step onto water or mud, every
+  fish beside you flees one tile directly away, unless its
+  escape is blocked by mud, rock, a log, another fish or the
+  marsh edge.
+- **Reed cover is silent:** stepping into reeds makes no ripple,
+  so the fish hold still. Ambush from the reed beds instead of
+  chasing across open water.
+- **Mud banks cost two steps** of dawn and still ripple. Rock
+  and fallen logs give no footing. Refusals are named and free.
+- Catch every fish inside the dawn budget. Rank **S** at par,
+  **A** within two, **B** inside the dawn. Par is
+  solver-certified optimal.
+- **Shift+R** wades anew, **P** pauses, **M** mutes,
+  **Esc** returns to the logbook.
+
+Only legal tiles are lit, with their cost in pips — the marsh
+never suggests a route.
+
+Later entries wake the **current** (VII), the **kingfisher**
+(VIII) and the **mist** (IX); their pages are still sealed, and
+the logbook chips count down to each waking.
+
+![Wading marsh I](docs/screenshots/mid.png)
+
+## Marshes
+
+| Page | Marsh | Entry |
+|---|---|---|
+| I | First Light | Learn to step and catch |
+| II | The Reed Ambush | Ripples give you away; reeds keep your secret |
+| III | Mud and Measure | Mud costs two — plan the whole wade |
+| IV–XII | — | Sealed in the logbook, for now |
+
+## Tech
+
+Vanilla Three.js (0.160.0 via unpkg import map), no build step,
+static files. The sim (`physics.js`) is pure and deterministic —
+no DOM, no randomness — so every marsh is certified by an exact
+Dijkstra solver over (heron position, fish positions), and
+bot-tested: random stepping wins ≤5% from marsh II on, greedy
+nearest-fish chasing fails II onward, the solver line wins at
+par. The current, kingfisher and mist systems sit sealed as
+pure, smoke-tested helpers until they wake at marsh VII.
+
+```sh
+npm test          # smoke + bot certification + tail check
+npm run render-check
+npm run serve     # http://localhost:8998/
+```
+
+## License
+
+MIT
