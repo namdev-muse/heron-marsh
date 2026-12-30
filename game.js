@@ -1,4 +1,4 @@
-// The Heron Marsh v0.1.0 — Three.js dawn marsh.
+// The Heron Marsh v0.2.0 — Three.js dawn marsh.
 // Step the heron, ambush from the reeds, catch every fish before
 // the dawn budget runs out. Pure sim in physics.js; this file is
 // the authored 3D marsh, the warden's-logbook UI and the juice.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {
   VERSION, MARSHES, SEALED_MARSHES, SYSTEMS,
   parseMarsh, createState, step, denial, legalMoves, tileAt, tileName,
-} from './physics.js?v=0.1.0';
+} from './physics.js?v=0.2.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -550,6 +550,9 @@ let heronMesh = null;
 let fishMeshes = []; // parallel to state.fish order
 let bursts = [];
 let ripples = [];
+let seedStreaks = []; // current-sign streaks (IV, inert)
+let seedBird = null; // kingfisher on its perch (V, inert)
+let seedMist = []; // mist-bank sheets (VI, inert)
 
 const TILE = 1.06;
 const worldOf = (g, x, y) => new THREE.Vector3(
@@ -570,6 +573,134 @@ function lilyPad(rnd) {
     grp.add(flower);
   }
   return grp;
+}
+
+// ---- depth-system signs (M2: visible, named, inert) ----
+// Each sign belongs to exactly one marsh and one future system:
+// current streaks IV, kingfisher perch V, mist banks VI. They
+// move nothing and hide nothing until VII/VIII/IX wake them.
+function makeKingfisher() {
+  const grp = new THREE.Group();
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 1.9, 8), MAT.bark);
+  post.position.y = 0.55;
+  post.rotation.z = 0.06;
+  post.castShadow = true;
+  grp.add(post);
+  const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.15, 7), MAT.bark);
+  branch.rotation.z = Math.PI / 2 - 0.18;
+  branch.position.set(0.32, 1.52, 0);
+  branch.castShadow = true;
+  grp.add(branch);
+  const bird = new THREE.Group();
+  bird.position.set(0.62, 1.62, 0);
+  const teal = new THREE.MeshStandardMaterial({ color: 0x1f7a8c, roughness: 0.55 });
+  const rust = new THREE.MeshStandardMaterial({ color: 0xc96a32, roughness: 0.7 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 14), teal);
+  body.scale.set(1.25, 0.95, 0.8);
+  body.rotation.z = 0.5; // perched, breast up, watching the water
+  body.castShadow = true;
+  bird.add(body);
+  const breast = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), rust);
+  breast.scale.set(0.95, 0.9, 0.72);
+  breast.position.set(0.09, -0.05, 0);
+  bird.add(breast);
+  const head = new THREE.Group();
+  head.position.set(0.16, 0.2, 0);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 14), teal);
+  skull.scale.set(1.15, 0.95, 0.85);
+  skull.castShadow = true;
+  head.add(skull);
+  const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 10), rust);
+  cheek.scale.set(1, 0.8, 0.9);
+  cheek.position.set(0.03, -0.045, 0);
+  head.add(cheek);
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), MAT.eye);
+    eye.position.set(0.07, 0.03, side * 0.075);
+    head.add(eye);
+  }
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.34, 8), MAT.heronDark);
+  beak.position.set(0.26, -0.02, 0);
+  beak.rotation.z = -Math.PI / 2 - 0.12;
+  head.add(beak);
+  bird.add(head);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.42, 7), teal);
+  tail.scale.z = 0.45;
+  tail.position.set(-0.26, -0.16, 0);
+  tail.rotation.z = Math.PI / 2 + 0.55;
+  bird.add(tail);
+  for (const side of [-1, 1]) {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 5), MAT.leg);
+    foot.position.set(0.02, -0.2, side * 0.05);
+    bird.add(foot);
+  }
+  grp.add(bird);
+  grp.userData = { bird, head };
+  return grp;
+}
+
+function buildSeedSign(g) {
+  seedStreaks = [];
+  seedBird = null;
+  seedMist = [];
+  if (!g.seed) return;
+  const rnd = seeded(700 + g.id * 31);
+  if (g.seed.system === 'current') {
+    // pale eastward streaks lying on the marked row's water
+    const streakMat = new THREE.MeshBasicMaterial({
+      color: 0xf4ecd2, transparent: true, opacity: 0.75, depthWrite: false,
+    });
+    for (const row of g.seed.rows) {
+      for (let x = 0; x < g.cols; x++) {
+        const tile = tileAt(g, x, row);
+        if (!tile || tile.rock || tile.log) continue;
+        const pos = worldOf(g, x, row);
+        for (let i = 0; i < 3; i++) {
+          const len = 0.34 + rnd() * 0.3;
+          const streak = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.045), streakMat);
+          streak.rotation.x = -Math.PI / 2;
+          streak.position.set(
+            pos.x + (rnd() - 0.5) * 0.4,
+            tileTopY(tile) + 0.055,
+            pos.z + (i - 1) * 0.26 + (rnd() - 0.5) * 0.08);
+          streak.userData.baseX = streak.position.x;
+          streak.userData.phase = rnd() * 6.28;
+          marshGroup.add(streak);
+          seedStreaks.push(streak);
+        }
+        // a small eastward chevron so the sign's direction reads
+        const chev = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 4), streakMat);
+        chev.rotation.x = -Math.PI / 2;
+        chev.rotation.z = -Math.PI / 2;
+        chev.scale.z = 0.25;
+        chev.position.set(pos.x + 0.36, tileTopY(tile) + 0.055, pos.z);
+        marshGroup.add(chev);
+      }
+    }
+  } else if (g.seed.system === 'kingfisher') {
+    seedBird = makeKingfisher();
+    const pos = worldOf(g, g.seed.perch.x, g.seed.perch.y);
+    seedBird.position.set(pos.x + 0.3, -0.35, pos.z);
+    seedBird.rotation.y = Math.PI; // face west, over the marsh
+    seedBird.scale.setScalar(1.35);
+    marshGroup.add(seedBird);
+  } else if (g.seed.system === 'mist') {
+    // thin banks hanging over the north rows; fish stay visible
+    for (const row of g.seed.rows) {
+      for (let i = 0; i < 3; i++) {
+        const sheet = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.6 + rnd() * 1.6, 1.35 + rnd() * 0.45),
+          MAT.mist.clone());
+        sheet.material.opacity = 0.95;
+        const pos = worldOf(g, 1.2 + i * 2.6, row);
+        sheet.position.set(pos.x + (rnd() - 0.5) * 0.6, 0.88 + rnd() * 0.3, pos.z - 0.18);
+        sheet.userData.baseX = sheet.position.x;
+        sheet.userData.phase = rnd() * 6.28;
+        marshGroup.add(sheet);
+        seedMist.push(sheet);
+      }
+    }
+  }
 }
 
 function buildMarsh(g) {
@@ -665,6 +796,7 @@ function buildMarsh(g) {
       marshGroup.add(ring);
     }
   }
+  buildSeedSign(g);
   heronMesh = makeHeron();
   marshGroup.add(heronMesh);
   scene.add(marshGroup);
@@ -775,8 +907,14 @@ let hoverTile = null;
 
 const WAKES = { current: 'VII', kingfisher: 'VIII', mist: 'IX' };
 const SYSTEM_LABEL = { current: 'Current', kingfisher: 'Kingfisher', mist: 'Mist' };
-function renderChips(el) {
+function renderChips(el, marsh = null) {
   el.innerHTML = '';
+  if (marsh && marsh.seed) {
+    const chip = document.createElement('span');
+    chip.className = 'chip seed-chip';
+    chip.textContent = marsh.seed.label;
+    el.appendChild(chip);
+  }
   for (const name of Object.keys(SYSTEMS)) {
     const chip = document.createElement('span');
     chip.className = 'chip';
@@ -821,7 +959,7 @@ function refreshHud() {
   $('fish-note').textContent = 'fish caught ' + state.caught + ' / ' + total;
   $('step-note').textContent = 'steps ' + state.moves + ' · spent ' + state.spent;
   $('hint').textContent = marsh.hint;
-  renderChips($('rule-chips'));
+  renderChips($('rule-chips'), marsh);
 }
 
 function placeHeron(state, snap = false) {
@@ -1054,7 +1192,13 @@ canvas.addEventListener('pointermove', (ev) => {
   const { state } = current;
   const hasFish = state.fish.some((f) => f.x === tile.x && f.y === tile.y);
   const why = denial(state, tile.x, tile.y);
-  $('hover-note').textContent = 'Beside you: ' + tileName(tile, hasFish) +
+  let seedNote = '';
+  const seed = current.marsh.seed;
+  if (seed && seed.rows && seed.rows.includes(tile.y))
+    seedNote = seed.system === 'current'
+      ? ' · pale current streaks (still today)'
+      : ' · mist bank overhead (thin today)';
+  $('hover-note').textContent = 'Beside you: ' + tileName(tile, hasFish) + seedNote +
     (why && Math.abs(tile.x - state.heron.x) + Math.abs(tile.y - state.heron.y) === 1
       ? ' — ' + why : '');
   canvas.style.cursor = why ? 'default' : 'pointer';
@@ -1253,6 +1397,21 @@ function animate() {
       ripples.splice(i, 1);
     }
   }
+  // depth-system signs breathe, but stay inert
+  for (const streak of seedStreaks)
+    streak.position.x = streak.userData.baseX +
+      Math.sin(t * 0.9 + streak.userData.phase) * 0.07;
+  if (seedBird) {
+    const { bird, head } = seedBird.userData;
+    bird.position.y = 1.62 + Math.sin(t * 2.1) * 0.012;
+    head.rotation.z = Math.sin(t * 0.7) * 0.16;
+    head.rotation.y = Math.sin(t * 0.43) * 0.3;
+  }
+  for (const sheet of seedMist) {
+    sheet.position.x = sheet.userData.baseX +
+      Math.sin(t * 0.16 + sheet.userData.phase) * 0.55;
+    sheet.lookAt(camera.position.x, sheet.position.y, camera.position.z);
+  }
   // mist drift + motes
   for (const sheet of mistSheets) {
     sheet.position.x += sheet.userData.speed * dt;
@@ -1276,7 +1435,7 @@ startBackdropMarsh();
 mode = 'menu';
 const levelParam = parseInt(params.get('level') || '', 10);
 if (levelParam >= 1 && levelParam <= SHIPPED) startMarsh(levelParam);
-else if (UNLOCK) banner('Logbook open — marshes I–III entered, IV–XII sealed.', 2200);
+else if (UNLOCK) banner('Logbook open — marshes I–VI entered, VII–XII sealed.', 2200);
 animate();
 
 window.__heron = {

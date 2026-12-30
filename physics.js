@@ -1,4 +1,4 @@
-// The Heron Marsh v0.1.0 — pure deterministic sim.
+// The Heron Marsh v0.2.0 — pure deterministic sim.
 // No DOM, no randomness: the marsh, the heron's steps, the
 // ripple-flee rule, mud costs, denials and ranks are all decided
 // here so tests can certify every marsh with an exact solver.
@@ -16,7 +16,7 @@
 // inside the budget. Only legal adjacent tiles are ever lit —
 // the marsh never suggests a route.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 // Depth systems, sealed at M1 as "?" chips with pure helpers
 // bound and smoke-tested below; flags false until M4 unseals
@@ -37,7 +37,7 @@ export const MARSH_SYSTEMS = Object.freeze({
 export const CADENCE = Object.freeze({ current: 4, kingfisher: 5, mist: 6 });
 // Solver-certified pars, recorded so the browser never has to
 // solve at load; tests re-certify every entry.
-export const MARSH_PARS = Object.freeze({ 1: 6, 2: 10, 3: 16 });
+export const MARSH_PARS = Object.freeze({ 1: 6, 2: 10, 3: 16, 4: 12, 5: 16, 6: 20 });
 
 export const DIRS = Object.freeze([
   { dx: 0, dy: -1, name: 'north' },
@@ -83,14 +83,61 @@ export const MARSHES = [
       'F...mm..',
     ],
   },
+  {
+    // Sawtooth rest after III, and the current's first sign:
+    // pale streaks mark the row the current will take in VII.
+    // Inert here — the water is still and moves nothing.
+    id: 4, roman: 'IV', name: 'The Lily Causeway', sub: 'Pale streaks on still water',
+    budget: 16,
+    hint: 'A reed causeway winds through the lilies — wade it quietly. The pale streaks on the second row are the current\'s sign: still water today, they move nothing until marsh VII.',
+    seed: { system: 'current', rows: [1], dir: { dx: 1, dy: 0 },
+      label: 'Current sign — still water, wakes VII' },
+    map: [
+      'H..rL.F.',
+      '.r.r.r..',
+      '..rF.r#.',
+      'F...r.m.',
+    ],
+  },
+  {
+    // Sawtooth rise, and the kingfisher's first sign: it keeps
+    // its perch east of the marsh and only watches — it takes
+    // nothing until marsh VIII.
+    id: 5, roman: 'V', name: 'The Long Shallows', sub: 'Watched from the east perch',
+    budget: 20,
+    hint: 'Four fish in the long shallows, and a kingfisher on its perch to the east. It only watches today — it takes nothing until marsh VIII. Mind the mud between the reed beds.',
+    seed: { system: 'kingfisher', perch: { x: 8, y: 0 },
+      label: 'Kingfisher sign — only watching, wakes VIII' },
+    map: [
+      'H.r...F.',
+      '.r.m#r..',
+      '..r.F...',
+      '.r.#.rF.',
+      'F...m...',
+    ],
+  },
+  {
+    // Sawtooth spike, and the mist's first sign: banks hang
+    // over the north rows but stay thin — every fish is plain
+    // to see until the mist wakes in marsh IX.
+    id: 6, roman: 'VI', name: 'Where the Heronry Wakes', sub: 'Mist banks, still thin',
+    budget: 23,
+    hint: 'Five fish, and the whole marsh stirring. Mist banks hang over the north rows, but thin — every fish is plain to see today. The mist itself wakes in marsh IX.',
+    seed: { system: 'mist', rows: [0, 1],
+      label: 'Mist sign — banks still thin, wakes IX' },
+    map: [
+      'H.r.m.F.',
+      '.r#..rF.',
+      '..rF.m#.',
+      '.r..r...',
+      'F.m.r.F.',
+    ],
+  },
 ];
 
-// Marshes IV–XII are sealed until M2/M3 survey them; the logbook
+// Marshes VII–XII are sealed until M3 surveys them; the logbook
 // lists them by name so the next unlock is always visible.
 export const SEALED_MARSHES = Object.freeze([
-  { id: 4, roman: 'IV', name: 'The Lily Causeway' },
-  { id: 5, roman: 'V', name: 'The Long Shallows' },
-  { id: 6, roman: 'VI', name: 'Where the Heronry Wakes' },
   { id: 7, roman: 'VII', name: 'The Slow Current' },
   { id: 8, roman: 'VIII', name: 'The Kingfisher' },
   { id: 9, roman: 'IX', name: 'Mist Over Water' },

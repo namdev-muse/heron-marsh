@@ -5,7 +5,7 @@ logbook. Step the heron through mist and reed beds and catch
 every fish before the dawn runs out.
 
 **Play:** https://namdev-muse.github.io/heron-marsh/
-*(v0.1.0 — marshes I–III entered, IV–XII sealed. Run locally with
+*(v0.2.0 — marshes I–VI entered, VII–XII sealed. Run locally with
 `npm run serve` and open http://localhost:8998/.)*
 
 ![The warden's logbook menu](docs/screenshots/menu.png)
@@ -33,9 +33,13 @@ every fish before the dawn runs out.
 Only legal tiles are lit, with their cost in pips — the marsh
 never suggests a route.
 
-Later entries wake the **current** (VII), the **kingfisher**
-(VIII) and the **mist** (IX); their pages are still sealed, and
-the logbook chips count down to each waking.
+Marshes IV–VI carry the first signs of what wakes later —
+pale **current streaks** on still water (IV), a **kingfisher**
+watching from its east perch (V), thin **mist banks** over the
+north rows (VI). The signs are inert: they move nothing, take
+nothing and hide nothing. Later entries wake the **current**
+(VII), the **kingfisher** (VIII) and the **mist** (IX); their
+pages are still sealed.
 
 ![Wading marsh I](docs/screenshots/mid.png)
 
@@ -46,7 +50,10 @@ the logbook chips count down to each waking.
 | I | First Light | Learn to step and catch |
 | II | The Reed Ambush | Ripples give you away; reeds keep your secret |
 | III | Mud and Measure | Mud costs two — plan the whole wade |
-| IV–XII | — | Sealed in the logbook, for now |
+| IV | The Lily Causeway | A quiet reed causeway; the current's sign, still water |
+| V | The Long Shallows | Four fish, watched by the kingfisher |
+| VI | Where the Heronry Wakes | Five fish under thin mist banks |
+| VII–XII | — | Sealed in the logbook, for now |
 
 ## Tech
 
