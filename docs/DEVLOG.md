@@ -157,3 +157,19 @@ the same way twice.
   materials 3, lighting 2, VFX 2, UI 3, performance 2 — avg
   2.5, none below 2. Sim unchanged; pars and bot metrics carry
   over from v0.4.0.
+
+## v1.0.0 — the full dawn (2026-12-30)
+
+- **Release.** Twelve marshes in the warden's logbook, from
+  First Light to The Whole Marsh: ripple-and-flee ambush from
+  the reed beds, mud that costs two, then the current, the
+  kingfisher's quota race and the hiding mist waking one at a
+  time (VII–IX) and combined (X–XII). Every marsh is
+  solver-certified at par; random stepping wins 0/300 from
+  marsh II on and greedy chasing fails II onward, while each
+  depth system is load-bearing by ablation.
+- **PEAK gate met.** Visual scorecard avg 2.5, no category
+  below 2 (art direction, hero, world, materials and UI at 3),
+  with the final live playthrough of marsh XII at par, Rank S.
+  No gameplay, feel or UI changes from the playtested v0.5.0
+  build — this entry, the version bump and refreshed docs only.
