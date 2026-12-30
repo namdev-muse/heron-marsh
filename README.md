@@ -6,7 +6,8 @@ dawn runs out — and from marsh VII, mind the current, the
 kingfisher and the mist itself.
 
 **Play:** https://namdev-muse.github.io/heron-marsh/
-*(v0.4.0 — all twelve marshes entered; current, kingfisher and mist awake. Run locally with
+*(v0.5.0 — the PEAK dawn pass: authored heron and fish, willow banks,
+textured marsh ground, drifting mist and a showpiece logbook menu. Run locally with
 `npm run serve` and open http://localhost:8998/.)*
 
 ![The warden's logbook menu](docs/screenshots/menu.png)

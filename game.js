@@ -1,4 +1,4 @@
-// The Heron Marsh v0.4.0 — Three.js dawn marsh.
+// The Heron Marsh v0.5.0 — Three.js dawn marsh.
 // Step the heron, ambush from the reeds, catch every fish before
 // the dawn budget runs out. Pure sim in physics.js; this file is
 // the authored 3D marsh, the warden's-logbook UI and the juice.
@@ -7,7 +7,7 @@ import {
   VERSION, MARSHES, SEALED_MARSHES, SYSTEMS,
   parseMarsh, createState, step, denial, legalMoves, tileAt, tileName,
   countdowns, mistIsThick, mistHiddenFish,
-} from './physics.js?v=0.4.0';
+} from './physics.js?v=0.5.0';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -104,20 +104,20 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.2;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xc8d8cf);
-scene.fog = new THREE.Fog(0xc8d8cf, 26, 58);
+scene.fog = new THREE.Fog(0xc8d8cf, 30, 66);
 
 const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 160);
 const camTarget = new THREE.Vector3(0, 0, 0);
 let camDist = 14, camShake = 0, camSide = 0; // camSide shifts board right of menu
 
-const hemi = new THREE.HemisphereLight(0xe8f0e2, 0x4c5a48, 1.15);
+const hemi = new THREE.HemisphereLight(0xf2e8ce, 0x46543f, 1.05);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffd9a0, 2.6); // low dawn sun, east
+const sun = new THREE.DirectionalLight(0xffc98a, 3.1); // low dawn sun, east
 sun.position.set(14, 9, -6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -126,7 +126,7 @@ sun.shadow.camera.top = 11; sun.shadow.camera.bottom = -11;
 sun.shadow.camera.far = 45;
 sun.shadow.bias = -0.0004;
 scene.add(sun);
-const rim = new THREE.DirectionalLight(0x9fc4c8, 0.7); // slate-water bounce
+const rim = new THREE.DirectionalLight(0x8fb8c4, 0.95); // slate-water bounce
 rim.position.set(-9, 6, 9);
 scene.add(rim);
 const heronLight = new THREE.PointLight(0xffe2ae, 5, 7, 1.8);
@@ -205,6 +205,40 @@ const skyTex = canvasTexture((ctx, w, h) => {
   ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
 }, 64, 512);
 
+const groundTex = canvasTexture((ctx, w, h) => {
+  ctx.fillStyle = '#5f7f5e'; ctx.fillRect(0, 0, w, h);
+  const rnd = seeded(53);
+  for (let i = 0; i < 150; i++) { // wet grass / mud patches
+    ctx.fillStyle = ['#54734f', '#6d8f63', '#7a6a48', '#4c6b4a', '#87a06e'][(rnd() * 5) | 0];
+    ctx.globalAlpha = 0.3;
+    ctx.beginPath();
+    ctx.ellipse(rnd() * w, rnd() * h, 12 + rnd() * 46, 7 + rnd() * 22, rnd() * 3, 0, 7);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 900; i++) { // grass flecks
+    ctx.strokeStyle = ['#93ad7e', '#42563e', '#c3b06a'][(rnd() * 3) | 0];
+    ctx.lineWidth = 1.6;
+    const x = rnd() * w, y = rnd() * h;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rnd() - 0.5) * 7, y - 4 - rnd() * 7); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(150,180,190,.35)'; // shallow pools
+  for (let i = 0; i < 16; i++) {
+    ctx.beginPath();
+    ctx.ellipse(rnd() * w, rnd() * h, 16 + rnd() * 34, 6 + rnd() * 10, rnd() * 3, 0, 7);
+    ctx.fill();
+  }
+}, 512, 512);
+groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
+groundTex.repeat.set(7, 7);
+const softDotTex = canvasTexture((ctx, w, h) => {
+  const grad = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+  grad.addColorStop(0, 'rgba(255,240,200,1)');
+  grad.addColorStop(0.45, 'rgba(255,226,170,.55)');
+  grad.addColorStop(1, 'rgba(255,226,170,0)');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+}, 128, 128);
+
 const MAT = {
   water: new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.32, metalness: 0.08 }),
   waterSide: new THREE.MeshStandardMaterial({ color: 0x3d5a68, roughness: 0.8 }),
@@ -231,8 +265,8 @@ const MAT = {
   fishBack: new THREE.MeshStandardMaterial({ color: 0x5d8296, roughness: 0.4, metalness: 0.2 }),
   fishFin: new THREE.MeshStandardMaterial({ color: 0xe0a83c, roughness: 0.6, side: THREE.DoubleSide }),
   eye: new THREE.MeshStandardMaterial({ color: 0x1c2622, roughness: 0.4 }),
-  hillFar: new THREE.MeshStandardMaterial({ color: 0x7d9b8e, roughness: 1 }),
-  hillNear: new THREE.MeshStandardMaterial({ color: 0x5d7d68, roughness: 1 }),
+  hillFar: new THREE.MeshStandardMaterial({ color: 0x93b3a2, roughness: 1, flatShading: true }),
+  hillNear: new THREE.MeshStandardMaterial({ color: 0x66856c, roughness: 1, flatShading: true }),
   mist: new THREE.MeshBasicMaterial({
     map: canvasTexture((ctx, w, h) => {
       const grad = ctx.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, w / 2);
@@ -257,14 +291,14 @@ scene.add(backdrop);
   const sunDisc = new THREE.Mesh(
     new THREE.CircleGeometry(3.4, 40),
     new THREE.MeshBasicMaterial({ color: 0xffe3ae, fog: false, transparent: true, opacity: 0.95 }));
-  sunDisc.position.set(23, 6.2, -34);
+  sunDisc.position.set(20, 4.6, -32);
   sunDisc.lookAt(0, 4, 0);
   backdrop.add(sunDisc);
-  const sunHalo = new THREE.Mesh(
-    new THREE.CircleGeometry(6.4, 40),
-    new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false, transparent: true, opacity: 0.28 }));
-  sunHalo.position.copy(sunDisc.position).z -= 0.4;
-  sunHalo.lookAt(0, 4, 0);
+  const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: softDotTex, fog: false, transparent: true, opacity: 0.95, depthWrite: false,
+  }));
+  sunHalo.scale.set(19, 19, 1);
+  sunHalo.position.copy(sunDisc.position);
   backdrop.add(sunHalo);
 
   const rnd = seeded(97);
@@ -272,25 +306,41 @@ scene.add(backdrop);
   for (let i = 0; i < 9; i++) {
     const far = i % 2 === 0;
     const hill = new THREE.Mesh(
-      new THREE.ConeGeometry(9 + rnd() * 9, 4.5 + rnd() * 4, 7),
+      new THREE.ConeGeometry(11 + rnd() * 10, 3.6 + rnd() * 3.2, 9),
       far ? MAT.hillFar : MAT.hillNear);
-    const angle = Math.PI * (1.15 + i * 0.085) + (rnd() - 0.5) * 0.08; // north arc, -z
-    const dist = far ? 35 : 27;
-    hill.position.set(Math.cos(angle) * dist, -0.2, Math.sin(angle) * dist - 6);
+    hill.scale.z = 0.55;
+    const angle = Math.PI * (1.12 + i * 0.09) + (rnd() - 0.5) * 0.08; // north arc, -z
+    const dist = far ? 38 : 30;
+    hill.position.set(Math.cos(angle) * dist, -0.9, Math.sin(angle) * dist - 7);
     hill.rotation.y = rnd() * 3;
     backdrop.add(hill);
   }
   // marsh plain stretching to the mist
   const plain = new THREE.Mesh(
-    new THREE.CircleGeometry(46, 40),
-    new THREE.MeshStandardMaterial({ color: 0x64826a, roughness: 1 }));
+    new THREE.CircleGeometry(46, 48),
+    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 }));
   plain.rotation.x = -Math.PI / 2;
   plain.position.y = -0.62;
   plain.receiveShadow = true;
   backdrop.add(plain);
+  const outerTex = waterTex.clone();
+  outerTex.wrapS = outerTex.wrapT = THREE.RepeatWrapping;
+  outerTex.repeat.set(9, 9);
+  outerTex.needsUpdate = true;
   const outerWater = new THREE.Mesh(
-    new THREE.RingGeometry(6.8, 34, 40),
-    new THREE.MeshStandardMaterial({ color: 0x5d8296, roughness: 0.35, metalness: 0.08 }));
+    new THREE.RingGeometry(6.8, 34, 48),
+    new THREE.MeshStandardMaterial({ map: outerTex, roughness: 0.28, metalness: 0.1 }));
+  backdrop.userData.outerTex = outerTex;
+  // dawn glitter path on the water, east toward the sun
+  const glitter = new THREE.Mesh(
+    new THREE.PlaneGeometry(15, 3.4),
+    new THREE.MeshBasicMaterial({
+      map: softDotTex, transparent: true, opacity: 0.4, depthWrite: false,
+    }));
+  glitter.rotation.x = -Math.PI / 2;
+  glitter.rotation.z = 0.32;
+  glitter.position.set(10.5, -0.48, -4.5);
+  backdrop.add(glitter);
   outerWater.rotation.x = -Math.PI / 2;
   outerWater.position.y = -0.55;
   backdrop.add(outerWater);
@@ -332,14 +382,14 @@ function reedCluster(rnd, scale = 1, stalks = 7) {
 {
   // backdrop reed ring + willow-ish trees, kept clear of the board
   const rnd = seeded(131);
-  for (let i = 0; i < 46; i++) {
-    const angle = (i / 46) * Math.PI * 2 + rnd() * 0.12;
+  for (let i = 0; i < 64; i++) {
+    const angle = (i / 64) * Math.PI * 2 + rnd() * 0.1;
     const dist = 10.5 + rnd() * 7;
     const cluster = reedCluster(rnd, 1.7 + rnd() * 1.3, 9);
     cluster.position.set(Math.cos(angle) * dist, -0.55, Math.sin(angle) * dist * 0.82 - 1);
     backdrop.add(cluster);
   }
-  for (const [fx, fz, fs] of [[-7.4, 5.6, 2.3], [7.6, 5.2, 2.1], [-8.6, 1.5, 1.9], [8.8, 0.8, 2.0], [-6.2, 7.4, 1.7], [6.4, 7.6, 1.8]]) {
+  for (const [fx, fz, fs] of [[-7.4, 5.6, 2.3], [7.6, 5.2, 2.1], [-8.6, 1.5, 1.9], [8.8, 0.8, 2.0], [-6.2, 7.4, 1.7], [6.4, 7.6, 1.8], [-9.4, 6.8, 2.5], [9.6, 6.4, 2.4], [-5.4, 8.6, 1.5], [5.6, 8.8, 1.6]]) {
     const cluster = reedCluster(rnd, fs, 11);
     cluster.position.set(fx, -0.55, fz);
     backdrop.add(cluster);
@@ -353,32 +403,50 @@ function reedCluster(rnd, scale = 1, stalks = 7) {
     cluster.position.set(x, -0.55, z);
     backdrop.add(cluster);
   }
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 30; i++) {
     const a = rnd() * Math.PI * 2;
-    const r = 7.6 + rnd() * 5;
+    const r = 7.4 + rnd() * 6;
     const pad = lilyPad(rnd);
     pad.scale.setScalar(1.8);
     pad.position.set(Math.cos(a) * r, -0.5, Math.sin(a) * r * 0.8);
     backdrop.add(pad);
   }
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
+    // pollarded willows on the far bank: short gnarled trunk,
+    // wide low canopy with drooping strands, kept inside frame
     const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, 3.4, 7), MAT.bark);
-    trunk.position.y = 1.7;
-    trunk.rotation.z = (rnd() - 0.5) * 0.24;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.42, 2.1, 8), MAT.bark);
+    trunk.position.y = 1.0;
+    trunk.rotation.z = (rnd() - 0.5) * 0.3;
     trunk.castShadow = true;
     tree.add(trunk);
-    for (let j = 0; j < 4; j++) {
+    for (let j = 0; j < 3; j++) { // stubby pollard limbs
+      const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.13, 1.1, 6), MAT.bark);
+      limb.position.set((rnd() - 0.5) * 1.1, 2.1 + rnd() * 0.3, (rnd() - 0.5) * 1.1);
+      limb.rotation.set((rnd() - 0.5) * 0.9, 0, (rnd() - 0.5) * 0.9);
+      tree.add(limb);
+    }
+    for (let j = 0; j < 5; j++) {
       const blob = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(1.15 + rnd() * 0.7, 1),
+        new THREE.IcosahedronGeometry(0.95 + rnd() * 0.55, 1),
         j % 2 ? MAT.hillNear : MAT.reedStalk);
-      blob.position.set((rnd() - 0.5) * 1.7, 3.5 + rnd() * 1.1, (rnd() - 0.5) * 1.7);
-      blob.scale.y = 0.72;
+      blob.position.set((rnd() - 0.5) * 2.1, 2.55 + rnd() * 0.55, (rnd() - 0.5) * 2.1);
+      blob.scale.y = 0.62;
       blob.castShadow = true;
       tree.add(blob);
     }
-    const angle = Math.PI * (1.12 + i * 0.11); // north arc
-    tree.position.set(Math.cos(angle) * (17 + rnd() * 6), -0.55, Math.sin(angle) * 15 - 3);
+    for (let j = 0; j < 14; j++) { // drooping willow strands
+      const a = rnd() * Math.PI * 2;
+      const strand = new THREE.Mesh(bladeGeo, j % 3 ? MAT.reedStalk : MAT.reedStalkDry);
+      strand.scale.set(1.6, 1.15 + rnd() * 0.7, 0.5);
+      strand.position.set(Math.cos(a) * (1.15 + rnd() * 0.5), 2.6, Math.sin(a) * (1.15 + rnd() * 0.5));
+      strand.rotation.set(Math.PI + (rnd() - 0.5) * 0.35, 0, (rnd() - 0.5) * 0.35);
+      tree.add(strand);
+    }
+    const angle = Math.PI * (1.1 + i * 0.105); // north arc
+    const dist = 27 + rnd() * 6;
+    tree.position.set(Math.cos(angle) * dist, -0.55, Math.sin(angle) * dist * 0.85 - 3.5);
+    tree.scale.setScalar(0.85 + rnd() * 0.2);
     backdrop.add(tree);
   }
 }
@@ -394,6 +462,28 @@ const mistSheets = [];
     mistSheets.push(sheet);
   }
 }
+// dawn birds: distant chevrons crossing east, wings beating
+const dawnBirds = [];
+{
+  const birdMat = new THREE.MeshBasicMaterial({ color: 0x33463c, side: THREE.DoubleSide });
+  for (let i = 0; i < 7; i++) {
+    const bird = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.85, 4), birdMat);
+      wing.scale.z = 0.18;
+      wing.position.x = side * 0.4;
+      wing.rotation.z = side * (Math.PI / 2);
+      wing.userData.side = side;
+      bird.add(wing);
+    }
+    bird.userData = {
+      speed: 0.55 + (i % 3) * 0.14, y: 6.4 + (i % 4) * 0.9,
+      z: -19 - i * 1.7, off: i * 7.3, phase: i * 1.31,
+    };
+    backdrop.add(bird);
+    dawnBirds.push(bird);
+  }
+}
 // dawn motes
 const MOTES = 110;
 const moteGeo = new THREE.BufferGeometry();
@@ -407,7 +497,8 @@ const moteSeed = [];
 }
 moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
 const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({
-  color: 0xffe9bb, size: 0.07, transparent: true, opacity: 0.75, depthWrite: false,
+  color: 0xffe9bb, size: 0.16, map: softDotTex, transparent: true,
+  opacity: 0.65, depthWrite: false,
 }));
 scene.add(motes);
 
@@ -437,6 +528,17 @@ function makeHeron() {
     wing.rotation.set(side * 0.16, 0, -0.14);
     wing.castShadow = true;
     body.add(wing);
+    // scalloped covert feather rows across the wing
+    for (let r = 0; r < 3; r++) {
+      for (let i = 0; i < 4; i++) {
+        const covert = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 7),
+          r % 2 ? MAT.heronBody : MAT.heronWing);
+        covert.scale.set(1.5, 0.32, 0.85);
+        covert.position.set(0.22 - i * 0.17, 0.24 - r * 0.055, side * (0.27 + r * 0.035));
+        covert.rotation.set(side * 0.3, 0, -0.18);
+        body.add(covert);
+      }
+    }
     // layered flight feathers at the wing tip
     for (let i = 0; i < 3; i++) {
       const feather = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.42, 6), MAT.heronDark);
@@ -445,6 +547,23 @@ function makeHeron() {
       feather.rotation.z = Math.PI / 2 + 0.22;
       body.add(feather);
     }
+  }
+  // tail fan: short dark rectrices fanning behind the saddle
+  for (let i = -2; i <= 2; i++) {
+    const tailFeather = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.44, 6), MAT.heronDark);
+    tailFeather.scale.z = 0.4;
+    tailFeather.position.set(-0.58, 0.1, i * 0.075);
+    tailFeather.rotation.z = Math.PI / 2 + 0.3;
+    tailFeather.rotation.y = -i * 0.16;
+    body.add(tailFeather);
+  }
+  // shaggy breast plumes hanging over the legs
+  for (let i = 0; i < 5; i++) {
+    const plume = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.34, 5), MAT.heronWhite);
+    plume.scale.z = 0.45;
+    plume.position.set(0.34 - Math.abs(i - 2) * 0.03, -0.32, (i - 2) * 0.055);
+    plume.rotation.z = Math.PI + 0.18;
+    body.add(plume);
   }
   // S-neck as a swept tube, head group at its end for the strike
   const neckCurve = new THREE.CatmullRomCurve3([
@@ -471,7 +590,12 @@ function makeHeron() {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), MAT.eye);
     eye.position.set(0.09, 0.03, side * 0.095);
     head.add(eye);
-    const crest = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.34, 6), MAT.heronDark);
+    // black eye stripe sweeping back into the crest
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.035, 0.02), MAT.heronDark);
+    stripe.position.set(-0.05, 0.035, side * 0.1);
+    stripe.rotation.z = 0.12;
+    head.add(stripe);
+    const crest = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.44, 6), MAT.heronDark);
     crest.scale.z = 0.45;
     crest.position.set(-0.24, 0.06, side * 0.045);
     crest.rotation.z = Math.PI / 2 - 0.35;
@@ -508,6 +632,7 @@ function makeHeron() {
     heron.add(leg);
     legs.push({ leg, shin });
   }
+  heron.scale.setScalar(1.1);
   heron.userData = { body, head, legs };
   return heron;
 }
@@ -523,11 +648,30 @@ function makeFish(rnd) {
   back.scale.set(1.42, 0.5, 0.4);
   back.position.y = 0.045;
   fish.add(back);
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.3, 8), MAT.fishFin);
-  tail.scale.set(1, 1, 0.22);
-  tail.position.set(-0.4, 0, 0);
-  tail.rotation.z = Math.PI / 2;
+  const tail = new THREE.Group();
+  tail.position.set(-0.3, 0, 0);
+  for (const lobe of [-1, 1]) { // forked tail fin
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.3, 6), MAT.fishFin);
+    fin.scale.z = 0.2;
+    fin.position.set(-0.13, lobe * 0.07, 0);
+    fin.rotation.z = Math.PI / 2 + lobe * 0.5;
+    tail.add(fin);
+  }
   fish.add(tail);
+  // gill plate + dawn-gold flank stripe + pale belly
+  const gill = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 6, 14), MAT.fishBack);
+  gill.position.set(0.13, 0, 0);
+  gill.scale.set(1, 1.15, 0.55);
+  fish.add(gill);
+  for (const side of [-1, 1]) {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.012), MAT.fishFin);
+    stripe.position.set(-0.04, 0.01, side * 0.082);
+    fish.add(stripe);
+  }
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 10), MAT.heronWhite);
+  belly.scale.set(1.35, 0.42, 0.36);
+  belly.position.y = -0.07;
+  fish.add(belly);
   const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 6), MAT.fishFin);
   dorsal.scale.z = 0.25;
   dorsal.position.set(-0.04, 0.15, 0);
@@ -543,6 +687,7 @@ function makeFish(rnd) {
     fish.add(fin);
   }
   fish.userData.phase = rnd() * 6.28;
+  fish.userData.tail = tail;
   return fish;
 }
 
@@ -631,6 +776,18 @@ function makeKingfisher() {
   beak.position.set(0.26, -0.02, 0);
   beak.rotation.z = -Math.PI / 2 - 0.12;
   head.add(beak);
+  const neckPatch = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 9), MAT.heronWhite);
+  neckPatch.position.set(0.1, 0.06, 0);
+  neckPatch.scale.set(0.8, 0.9, 1.15);
+  bird.add(neckPatch);
+  for (const side of [-1, 1]) { // speckled wing bars
+    const wingBar = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10),
+      new THREE.MeshStandardMaterial({ color: 0x2e9db4, roughness: 0.5 }));
+    wingBar.scale.set(1.35, 0.55, 0.35);
+    wingBar.position.set(-0.07, 0.05, side * 0.115);
+    wingBar.rotation.z = 0.45;
+    bird.add(wingBar);
+  }
   bird.add(head);
   const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.42, 7), teal);
   tail.scale.z = 0.45;
@@ -727,7 +884,7 @@ function buildMarsh(g) {
   // board plinth: a reed-framed raft the marsh sits on
   const plinth = new THREE.Mesh(
     new THREE.BoxGeometry(g.cols * TILE + 0.55, 0.5, g.rows * TILE + 0.55),
-    new THREE.MeshStandardMaterial({ color: 0x55684e, roughness: 1 }));
+    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 }));
   plinth.position.y = -0.32;
   plinth.receiveShadow = true;
   marshGroup.add(plinth);
@@ -736,6 +893,34 @@ function buildMarsh(g) {
     new THREE.MeshStandardMaterial({ color: 0x8a6c48, roughness: 0.95 }));
   plinthTrim.position.y = -0.52;
   marshGroup.add(plinthTrim);
+  // lashed reed-stalk frame around the surveyed square
+  const frameW = g.cols * TILE + 0.62, frameD = g.rows * TILE + 0.62;
+  for (const [fx, fz, len, rot] of [
+    [0, -frameD / 2, frameW, 0], [0, frameD / 2, frameW, 0],
+    [-frameW / 2, 0, frameD, 1], [frameW / 2, 0, frameD, 1]]) {
+    for (let layer = 0; layer < 2; layer++) {
+      const stalk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, len, 7),
+        layer ? MAT.reedStalkDry : MAT.reedStalk);
+      stalk.rotation.z = Math.PI / 2;
+      if (rot) stalk.rotation.y = Math.PI / 2;
+      stalk.position.set(fx, -0.04 + layer * 0.09, fz);
+      stalk.castShadow = true;
+      marshGroup.add(stalk);
+    }
+  }
+  for (const cx of [-frameW / 2, frameW / 2]) {
+    for (const cz of [-frameD / 2, frameD / 2]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.62, 8), MAT.bark);
+      post.position.set(cx, -0.12, cz);
+      post.castShadow = true;
+      marshGroup.add(post);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 9),
+        new THREE.MeshStandardMaterial({ color: 0xc39a3b, roughness: 0.45, metalness: 0.35 }));
+      cap.position.set(cx, 0.22, cz);
+      marshGroup.add(cap);
+    }
+  }
 
   for (const tile of g.tiles) {
     const pos = worldOf(g, tile.x, tile.y);
@@ -882,7 +1067,7 @@ function burst(worldPos, color = 0xd8ecf2, count = 26, spread = 1.6) {
   }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const points = new THREE.Points(geo, new THREE.PointsMaterial({
-    color, size: 0.09, transparent: true, opacity: 0.95, depthWrite: false,
+    color, size: 0.17, map: softDotTex, transparent: true, opacity: 0.95, depthWrite: false,
   }));
   scene.add(points);
   bursts.push({ points, vel, life: 0, max: 0.85 });
@@ -899,6 +1084,11 @@ function rippleAt(worldPos, strong = false) {
   ring.position.set(worldPos.x, 0.09, worldPos.z);
   scene.add(ring);
   ripples.push({ ring, life: 0, max: strong ? 1.15 : 0.9 });
+  const echo = ring.clone(); // second, slower ring answers the first
+  echo.material = ring.material.clone();
+  echo.position.y = 0.085;
+  scene.add(echo);
+  ripples.push({ ring: echo, life: -0.22, max: strong ? 1.3 : 1.05 });
 }
 
 function floater(worldPos, text) {
@@ -929,7 +1119,7 @@ function mistThickNow(state) {
 function bindingChipText(name, state) {
   const cd = countdowns(state);
   if (name === 'current')
-    return 'Current — middle row drifts east · next drift in ' + cd.current +
+    return 'Current — drifts east · next drift in ' + cd.current +
       (cd.current === 1 ? ' step' : ' steps');
   if (name === 'kingfisher')
     return 'Kingfisher — dives in ' + cd.kingfisher +
@@ -989,6 +1179,8 @@ function refreshHud() {
   dawn.textContent = left;
   dawn.classList.toggle('low', left <= 3 && state.status === 'hunting');
   $('dawn-sub').textContent = 'steps of dawn · par ' + par;
+  const fill = $('dawn-fill');
+  if (fill) fill.style.width = Math.max(0, Math.min(100, left / state.budget * 100)) + '%';
   const pips = $('fish-pips');
   pips.innerHTML = '';
   for (let i = 0; i < state.totalFish; i++) {
@@ -1048,7 +1240,7 @@ function startMarsh(id) {
   if (heronMesh) heronMesh.rotation.y = 0;
   syncFishTargets(state);
   rebuildHighlights(state);
-  camDist = marsh.cols >= 8 ? 13.4 : 11.0;
+  camDist = marsh.cols >= 8 ? 12.3 : 10.4;
   mode = 'playing';
   $('menu').classList.add('hidden');
   $('endcard').classList.add('hidden');
@@ -1081,7 +1273,7 @@ function startBackdropMarsh() {
   placeHeron(state, true);
   syncFishTargets(state);
   rebuildHighlights(null);
-  camDist = 13.4;
+  camDist = 12.3;
 }
 
 function endMarsh(event) {
@@ -1149,7 +1341,8 @@ function tryStep(x, y) {
   if (event.caught) {
     const mi = fishMeshes.findIndex((m) => m.userData.fishId === event.caughtId);
     if (mi >= 0) {
-      burst(new THREE.Vector3(pos.x, 0.35, pos.z), 0xd8ecf2, 34, 1.9);
+      burst(new THREE.Vector3(pos.x, 0.35, pos.z), 0xffe2ae, 40, 2.0);
+      rippleAt(pos, true);
       marshGroup.remove(fishMeshes[mi]);
       fishMeshes.splice(mi, 1);
     }
@@ -1275,10 +1468,11 @@ function renderMenu() {
     const marsh = parseMarsh(def);
     const btn = document.createElement('button');
     btn.className = 'marsh-entry';
+    btn.style.animationDelay = (MARSHES.indexOf(def) * 45) + 'ms';
     btn.innerHTML = '<span class="roman">' + def.roman + '</span>' +
       '<span class="mname">' + def.name + '</span>' +
-      '<span class="mmeta">par ' + marsh.par + ' · dawn ' + def.budget +
-      (best[def.id] ? ' · best ' + best[def.id] : '') + '</span>';
+      (best[def.id] ? '<span class="rank-badge" title="best rank">' + best[def.id] + '</span>' : '') +
+      '<span class="mmeta">par ' + marsh.par + ' · dawn ' + def.budget + '</span>';
     btn.addEventListener('click', () => { sfx.click(); startMarsh(def.id); });
     list.appendChild(btn);
   }
@@ -1427,7 +1621,7 @@ function animate() {
   const t = elapsed;
 
   // camera: gentle dawn drift, board shifted right behind the logbook
-  const wantSide = mode === 'menu' ? 4.1 : 0;
+  const wantSide = mode === 'menu' ? -3.3 : 0; // board right of the logbook page
   camSide += (wantSide - camSide) * Math.min(1, dt * 2.4);
   camShake = Math.max(0, camShake - dt * 0.55);
   const shakeAmp = settings.shake ? camShake * camShake * 0.5 : 0;
@@ -1435,9 +1629,9 @@ function animate() {
   const dist = camDist * (portrait ? 1.45 : 1);
   camera.position.set(
     camSide + Math.sin(t * 0.07) * 0.7 + (Math.random() - 0.5) * shakeAmp,
-    dist * 0.64,
-    dist * 0.82 + (Math.random() - 0.5) * shakeAmp);
-  camTarget.set(camSide, -0.1, -0.7);
+    dist * 0.57,
+    dist * 0.87 + (Math.random() - 0.5) * shakeAmp);
+  camTarget.set(camSide, 0.05, -0.85);
   camera.lookAt(camTarget);
 
   // heron: glide to target with a step arc, idle sway, strike dip
@@ -1484,6 +1678,8 @@ function animate() {
       mesh.rotation.y += d * Math.min(1, dt * 7);
     }
     mesh.rotation.z = Math.sin(t * 5.2 + mesh.userData.phase) * 0.09;
+    if (mesh.userData.tail)
+      mesh.userData.tail.rotation.y = Math.sin(t * 7.5 + mesh.userData.phase) * 0.45;
   }
   if (highlightGroup) {
     for (const obj of highlightGroup.children) {
@@ -1590,6 +1786,23 @@ function animate() {
     motePos[i * 3 + 2] = s.z + Math.cos(t * 0.19 + s.p) * 0.8;
   }
   moteGeo.attributes.position.needsUpdate = true;
+  for (const bird of dawnBirds) {
+    const u = bird.userData;
+    bird.position.set(((t * u.speed + u.off) % 52) - 26, u.y + Math.sin(t * 0.8 + u.phase) * 0.35, u.z);
+    const flap = Math.sin(t * 6.2 + u.phase) * 0.55;
+    for (const wing of bird.children)
+      wing.rotation.x = wing.userData.side * flap;
+  }
+  if (backdrop.userData.outerTex) {
+    backdrop.userData.outerTex.offset.x = (t * 0.006) % 1;
+    backdrop.userData.outerTex.offset.y = Math.sin(t * 0.05) * 0.01;
+  }
+  // thick mist closes the fog in around the board
+  const misty = current && mistThickNow(current.state) && mode === 'playing';
+  const wantNear = misty ? 13 : 30;
+  const wantFar = misty ? 34 : 66;
+  scene.fog.near += (wantNear - scene.fog.near) * Math.min(1, dt * 1.6);
+  scene.fog.far += (wantFar - scene.fog.far) * Math.min(1, dt * 1.6);
 
   renderer.render(scene, camera);
 }

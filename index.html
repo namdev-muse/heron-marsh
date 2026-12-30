@@ -6,7 +6,7 @@
 <title>The Heron Marsh</title>
 <meta name="description" content="A 3D dawn-marsh puzzle. Step the heron through mist and reed beds to catch every fish before the dawn budget runs out — open water ripples and the fish flee, reed cover makes no ripple.">
 <link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0.4.0">
+<link rel="stylesheet" href="style.css?v=0.5.0">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
@@ -22,6 +22,7 @@
       <div id="dawn-box" aria-label="Steps of dawn remaining">
         <span id="dawn-count">10</span>
         <span id="dawn-sub">steps of dawn · par 6</span>
+      <span id="dawn-meter" aria-hidden="true"><span id="dawn-fill"></span></span>
       </div>
     </div>
     <p id="marsh-sub">Mist on still water · Marsh I</p>
@@ -72,6 +73,7 @@
     <div class="reed-frame" aria-hidden="true"></div>
     <p class="log-kicker">The marsh warden's logbook · first entry at dawn</p>
     <h1 class="title">The Heron<br>Marsh</h1>
+    <p class="title-rule" aria-hidden="true"><span></span></p>
     <p class="tagline">Step the heron through mist and reed beds before the
       dawn runs out. Open water ripples and the fish flee straight away —
       reed cover makes no ripple at all. Later pages wake the current,
@@ -108,10 +110,10 @@
       <label><input type="checkbox" id="set-flash"> Flashing &amp; bursts</label>
       <label class="vol">Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
     </div>
-    <p class="colophon">All twelve marshes entered · current, kingfisher and mist awake · v0.4.0</p>
+    <p class="colophon">All twelve marshes entered · current, kingfisher and mist awake · v0.5.0</p>
   </section>
 </div>
 
-<script type="module" src="game.js?v=0.4.0"></script>
+<script type="module" src="game.js?v=0.5.0"></script>
 </body>
 </html>
