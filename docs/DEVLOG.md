@@ -71,3 +71,27 @@ Heronry Wakes spikes (8×5, five fish, par 20, dawn 23).
   random stepping 0/300 on each; greedy nearest-fish fails each
   (2/3, 2/4, 4/5 fish); rank-A lines verified by search (wins
   at par+1 on each); no-input fails everywhere.
+
+## v0.3.0 — the whole marsh surveyed (2026-12-30)
+
+All twelve marshes entered. VII The Slow Current rests
+(8×5, four fish, par 16, dawn 19), VIII The Kingfisher rises
+(five fish, par 21, dawn 24), IX Mist Over Water rests (five
+fish, par 19, dawn 22), X Current and Wing rises (five fish,
+par 22, dawn 25), XI The Veiled Reach rests (six fish, par
+20, dawn 23), XII The Whole Marsh spikes (six fish, par 24,
+dawn 27). Starts move around the marsh — west shallows,
+south-west, north-east, south-east — so the wade never reads
+the same way twice.
+
+- **Signs on every surveyed page.** VII carries current
+  streaks on its middle row, VIII the kingfisher east, IX mist
+  banks north; X combines current + kingfisher, XI kingfisher
+  + mist, XII all three. Each sign is drawn in the world,
+  named in the hint, in its own seed chip and in the hover
+  readout where it owns a tile — and each states plainly that
+  it is still today. The systems stay sealed as "?" chips.
+- **Bot certification.** Solver wins at par, rank S, on
+  VII–XII; random stepping 0/300 on each; greedy nearest-fish
+  fails each (3/4, 4/5, 4/5, 3/5, 5/6, 5/6 fish); rank-A
+  lines verified by search; no-input fails everywhere.
