@@ -95,3 +95,35 @@ the same way twice.
   VII–XII; random stepping 0/300 on each; greedy nearest-fish
   fails each (3/4, 4/5, 4/5, 3/5, 5/6, 5/6 fish); rank-A
   lines verified by search; no-input fails everywhere.
+
+## v0.4.0 — the systems wake (2026-12-30)
+
+- **Current, kingfisher and mist unsealed.** VII teaches the
+  current (every 4th step, middle-row fish drift east), VIII
+  the kingfisher (every 5th step it takes the fish nearest its
+  perch; quota is half the fish rounded up, taken fish are
+  lost, quota-unreachable spends the dawn at once), IX the
+  mist (thick from the 6th step for three, hiding fish beyond
+  2 tiles to a ripple). X combines current + kingfisher, XI
+  kingfisher + mist, XII all three. Resolution order after
+  each step: catch, ripple-flee, current, kingfisher, mist,
+  win/fail; no system fires on the last-catch step. Cadences
+  count heron steps, not dawn spent. Signs on IV–VI stay inert.
+- **Countdown chips own their systems.** Each binding chip
+  counts its system down in the logbook (next drift, next dive
+  with quota/taken, mist thickening/lifting); system events are
+  named in the readout, fish pips show caught/taken/remaining,
+  and the hover note names the current row and mist state.
+  In-world: drift surges the streaks, the kingfisher visibly
+  dives to its fish, thick mist swells and far fish become
+  breathing ripples.
+- **Marshes VII–XII retuned under the binding rules.** The
+  quota halves the catching work, so VIII/X/XI/XII gained fish
+  (7/9/8/10) and east shoals the kingfisher feeds on; pars
+  re-certified by the exact solver (VII 18, VIII 19, IX 19,
+  X 20, XI 17, XII 20; budgets par+3). Ablation evidence:
+  current-off par 16 on VII and 19 on XII (different line at
+  same par on X, 4 fish drifted on the solver line);
+  kingfisher-off pars 21/27/22/24; mist hides up to 7 fish on
+  solver lines at unchanged par. Random 0/300 and greedy fails
+  on every binding marsh; rank-A lines verified.
