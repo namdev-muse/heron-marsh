@@ -1,0 +1,53 @@
+# The Heron Marsh — devlog
+
+## v0.1.0 — first entry at dawn (2026-12-30)
+
+The seventy-sixth game, and the second 3D game of the loop.
+Built locally by The Mycelium Atlas finale chain; the first
+milestone run creates the repo, enables Pages and playtests
+marsh I live.
+
+- **One verb: step the heron.** Click a lit tile beside the
+  heron (or arrow keys / WASD) to wade one tile; step onto a
+  fish to catch it. Win by catching every fish inside the dawn
+  step budget. Rank S at solver par, A at par+2, B inside the
+  dawn. Only legal tiles are lit — no suggested route, ever.
+- **Ripple and flee.** Stepping onto open water or mud ripples:
+  each fish orthogonally beside the heron flees one tile
+  directly away if that tile is open water or reeds, unoccupied
+  and inside the marsh (reading order; a fish that cannot flee
+  stays). Stepping into **reeds makes no ripple** — reed cover
+  is how you ambush. **Mud costs 2 steps** and still ripples;
+  rock and fallen logs block, with named free denials.
+- **Three marshes, solver-certified.** I First Light (5×3, par
+  6, dawn 10) teaches step + catch; II The Reed Ambush (8×4,
+  par 10, dawn 13) teaches flee + reeds — chasing across open
+  water spends the whole dawn; III Mud and Measure (8×5, par
+  16, dawn 19) teaches mud cost and route planning. Bot
+  certification: random stepping wins 14/300 on teaching marsh
+  I, 0/300 on II and III; greedy nearest-fish wins I at par and
+  fails II (1/2 fish) and III (2/3); no-input fails everywhere;
+  the solver line wins at par, rank S, on all three.
+- **Depth systems sealed.** Current (VII), kingfisher (VIII)
+  and mist (IX) sit as "?" chips in the logbook; their pure
+  helpers (`currentDriftTargets`, `kingfisherTarget`,
+  `catchQuota`, `mistIsThick`, `mistHiddenFish`) are bound and
+  smoke-tested with flags false. Exact binding rules are
+  written in the sprint GOAL.md for M4.
+- **Dawn marsh identity.** Mist sage, reed gold, slate water,
+  cream field-guide paper. A warden's logbook UI — ruled pages,
+  reed-stalk frame, stamped rank seal, small-caps entries —
+  over a live animated marsh: authored heron (S-neck, dagger
+  beak, crest, layered wing feathers, knee-jointed legs),
+  authored fish, reed beds with cattails, lily pads, mist
+  sheets, layered hills and a low dawn sun. ACES tone mapping,
+  soft shadows, desktop-first.
+- **Sound.** Synthesized WebAudio: water plips, reed rustle,
+  mud suck, flee splashes, catch splash and dawn birdsong-ish
+  chirps on the win. Settings for shake, flashing and volume
+  persist; best ranks are entered in the logbook.
+- **Tests.** Smoke (sim rules, solver certification, sealed
+  helpers), bot (random/greedy/solver per marsh), tail check
+  (shipped files, version strings, identity hygiene) and a
+  headless render check with screenshots eye-checked at menu,
+  marsh I and marsh III.
