@@ -934,7 +934,7 @@ function bindingChipText(name, state) {
   if (name === 'kingfisher')
     return 'Kingfisher — dives in ' + cd.kingfisher +
       (cd.kingfisher === 1 ? ' step' : ' steps') +
-      ' · quota ' + state.quota + ' caught, ' + state.lost + ' taken';
+      ' · quota ' + state.quota + ' · taken ' + state.lost;
   if (mistThickNow(state))
     return 'Mist thick — fish beyond 2 tiles hidden · lifts in ' +
       (3 - (state.moves % 6)) + ' steps';
